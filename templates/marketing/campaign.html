@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ campaign.name }} | Codexa{% endblock %}
+{% block content %}
+<section class="bg-gradient-to-r from-brand-600 to-accent text-white"><div class="mx-auto w-full px-4 py-14 sm:px-6 lg:px-10 2xl:px-16"><p class="text-sm font-semibold uppercase tracking-widest text-white/80">Limited time</p><h1 class="mt-2 font-display text-4xl font-semibold">{{ campaign.name }}</h1><p class="mt-2 max-w-2xl text-white/85">{{ campaign.description }}</p>{% if campaign.discount_percent %}<p class="mt-4 inline-block rounded-xl bg-white/15 px-4 py-2 font-semibold">{{ campaign.discount_percent|floatformat:0 }}% off · ends {{ campaign.ends_at|date:"M j" }}</p>{% endif %}</div></section>
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16"><div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{% for p in products %}{% include "partials/product_card.html" %}{% empty %}<p class="text-muted">No items in this sale.</p>{% endfor %}</div></div>
+{% endblock %}

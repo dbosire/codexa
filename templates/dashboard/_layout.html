@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
+    <aside class="min-w-0 lg:sticky lg:top-24 lg:self-start">
+      <div class="mb-3 hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted lg:block">{% block nav_title %}Account{% endblock %}</div>
+      <nav class="-mx-4 flex gap-1 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-col lg:px-0">{% block nav %}{% include "dashboard/_nav_customer.html" %}{% endblock %}</nav>
+    </aside>
+    <div class="min-w-0">{% block dash %}{% endblock %}</div>
+  </div>
+</div>
+{% endblock %}

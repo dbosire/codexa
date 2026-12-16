@@ -1,0 +1,257 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Codexa\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Accept all"
+msgstr "Tout accepter"
+
+msgid "Add to cart"
+msgstr "Ajouter au panier"
+
+msgid "Affiliate program"
+msgstr "Programme d'affiliation"
+
+msgid "All items"
+msgstr "Tous les articles"
+
+msgid "All rights reserved."
+msgstr "Tous droits réservés."
+
+msgid "Become a vendor"
+msgstr "Devenir vendeur"
+
+msgid "Blog"
+msgstr "Blog"
+
+msgid "Browse"
+msgstr "Parcourir"
+
+msgid "Browse by category"
+msgstr "Parcourir par catégorie"
+
+msgid "Buy now"
+msgstr "Acheter maintenant"
+
+msgid "Choose a licence"
+msgstr "Choisissez une licence"
+
+msgid "Choose a plan"
+msgstr "Choisissez une offre"
+
+msgid "Creators"
+msgstr "Créateurs"
+
+msgid "Currency"
+msgstr "Devise"
+
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+msgid "Describe it: “Laravel school system with M-Pesa under $60”"
+msgstr ""
+"Décrivez-le : « système scolaire Laravel avec M-Pesa à moins de 60 $ »"
+
+msgid "Developer API"
+msgstr "API développeurs"
+
+msgid "Downloads"
+msgstr "Téléchargements"
+
+msgid "Essential only"
+msgstr "Essentiels uniquement"
+
+msgid "Explore"
+msgstr "Explorer"
+
+msgid "Free items"
+msgstr "Articles gratuits"
+
+msgid "Help & legal"
+msgstr "Aide et mentions légales"
+
+msgid "Help center"
+msgstr "Centre d'aide"
+
+msgid "Join free"
+msgstr "Inscription gratuite"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Learn more"
+msgstr "En savoir plus"
+
+msgid "Licences"
+msgstr "Licences"
+
+msgid "Marketplace"
+msgstr "Marketplace"
+
+msgid "Membership"
+msgstr "Abonnement"
+
+msgid "Messages"
+msgstr "Messages"
+
+msgid "New releases"
+msgstr "Nouveautés"
+
+msgid "Privacy policy"
+msgstr "Politique de confidentialité"
+
+msgid "Refund policy"
+msgstr "Politique de remboursement"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Search scripts, themes, plugins, UI kits…"
+msgstr "Rechercher scripts, thèmes, plugins, kits UI…"
+
+msgid "Sell"
+msgstr "Vendre"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Sign in"
+msgstr "Se connecter"
+
+msgid "Sign out"
+msgstr "Se déconnecter"
+
+msgid "Skip to content"
+msgstr "Aller au contenu"
+
+msgid "Staff console"
+msgstr "Console d'équipe"
+
+msgid "Support tickets"
+msgstr "Tickets d'assistance"
+
+msgid "Terms of service"
+msgstr "Conditions d'utilisation"
+
+msgid "Tip: describe what you need in plain words for AI search"
+msgstr "Astuce : décrivez votre besoin avec vos mots pour la recherche IA"
+
+msgid "Toggle dark mode"
+msgstr "Basculer le mode sombre"
+
+msgid "Trending"
+msgstr "Tendances"
+
+msgid "Vendor dashboard"
+msgstr "Espace vendeur"
+
+msgid "Vendor guidelines"
+msgstr "Règles pour les vendeurs"
+
+msgid "View all items"
+msgstr "Voir tous les articles"
+
+msgid ""
+"We use essential cookies to run Codexa. With your consent we also use "
+"analytics and marketing cookies (e.g. affiliate attribution)."
+msgstr ""
+"Nous utilisons des cookies essentiels au fonctionnement de Codexa. Avec "
+"votre accord, nous utilisons aussi des cookies d'analyse et de marketing "
+"(par ex. l'attribution d'affiliation)."
+
+msgid "API docs"
+msgstr "Documentation API"
+
+msgid "All systems"
+msgstr "Tous les systèmes"
+
+msgid "Apps"
+msgstr "Applications"
+
+msgid "Categories"
+msgstr "Catégories"
+
+msgid ""
+"Choose from e-commerce plugins, mobile app templates, complete business "
+"systems, PHP, Laravel, Bootstrap and more - for any budget, built by the "
+"world's best independent developers and reviewed before they go live."
+msgstr ""
+"Choisissez parmi des plugins e-commerce, des modèles d'applications mobiles,"
+" des systèmes de gestion complets, PHP, Laravel, Bootstrap et plus encore - "
+"pour tous les budgets, créés par les meilleurs développeurs indépendants du "
+"monde et vérifiés avant leur mise en ligne."
+
+msgid "Choose what to see"
+msgstr "Choisissez ce que vous voulez voir"
+
+msgid "Complete business systems"
+msgstr "Systèmes de gestion complets"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Plugins"
+msgstr "Plugins"
+
+msgid "Popular"
+msgstr "Populaire"
+
+msgid "Run your organisation on proven software"
+msgstr "Gérez votre organisation avec des logiciels éprouvés"
+
+msgid ""
+"School, hospital, POS, SACCO, hotel, property and payroll systems - with "
+"admin panels, user roles, live demos, full source code and optional "
+"installation by the author."
+msgstr ""
+"Systèmes pour écoles, hôpitaux, points de vente, SACCO, hôtels, immobilier "
+"et paie - avec panneaux d'administration, rôles utilisateurs, démos en "
+"ligne, code source complet et installation optionnelle par l'auteur."
+
+msgid "Shop by industry"
+msgstr "Acheter par secteur"
+
+msgid "Shop by type"
+msgstr "Acheter par type"
+
+msgid "Start selling"
+msgstr "Commencer à vendre"
+
+msgid "Systems"
+msgstr "Systèmes"
+
+msgid "Systems by industry"
+msgstr "Systèmes par secteur"
+
+msgid "Themes"
+msgstr "Thèmes"
+
+msgid "Thousands of code, scripts & plugins"
+msgstr "Des milliers de codes, scripts et plugins"
+
+msgid "What are you building?"
+msgstr "Que construisez-vous ?"
+
+msgid "What we offer"
+msgstr "Ce que nous proposons"
+
+msgid "for every website build."
+msgstr "pour chaque site que vous créez."
+
+#~ msgid "Premium code."
+#~ msgstr "Du code premium."
+
+#~ msgid "Ready to ship."
+#~ msgstr "Prêt à livrer."
+
+#~ msgid ""
+#~ "Source code, themes, plugins, mobile apps, UI kits, APIs and AI tools - "
+#~ "reviewed by humans, licensed properly, updated by their authors."
+#~ msgstr ""
+#~ "Code source, thèmes, plugins, applications mobiles, kits UI, API et outils "
+#~ "d'IA - vérifiés par des humains, correctement licenciés et mis à jour par "
+#~ "leurs auteurs."

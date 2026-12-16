@@ -1,0 +1,49 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Downloads | Codexa{% endblock %}
+{% block dash %}
+<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div><h1 class="font-display text-2xl font-semibold">Downloads & licences</h1><p class="mt-1 text-sm text-muted">Secure links expire after a few minutes - request a fresh one any time.</p></div>
+  <form class="flex gap-2"><input name="q" value="{{ q }}" placeholder="Search your items" class="rounded-xl border border-line bg-surface px-3 py-2 text-sm"><button class="btn-ghost !py-2">Search</button></form>
+</div>
+<div class="mt-6 space-y-3">
+  {% for row in rows %}{% with l=row.licence %}
+  <div class="card p-4">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <a href="{{ l.product.get_absolute_url }}" class="block h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-raised">{% if l.product.thumbnail %}<img src="{{ l.product.thumbnail.url }}" class="h-full w-full object-cover" alt="">{% endif %}</a>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2"><a href="{{ l.product.get_absolute_url }}" class="font-semibold hover:text-brand-600">{{ l.product.title }}</a>{% status_badge l.status %}{% if row.has_update %}<span class="chip chip-active !py-0">Update available</span>{% endif %}</div>
+        <p class="mt-0.5 text-xs text-muted">{{ l.licence_type }} licence · by {{ l.product.vendor.store_name }} · purchased {{ l.created_at|date:"M j, Y" }}{% if row.version %} · latest v{{ row.version.version }}{% endif %}</p>
+        <p class="mt-1 text-xs">{% if l.support_active %}<span class="{% if l.support_expiring_soon %}text-amber-600 dark:text-amber-400{% else %}text-emerald-600 dark:text-emerald-400{% endif %}">Supported until {{ l.supported_until|date:"M j, Y" }}{% if l.support_expiring_soon %} · {{ l.support_days_left }} days left{% endif %}</span>{% elif l.supported_until %}<span class="text-muted">Support expired {{ l.supported_until|date:"M j, Y" }}</span>{% else %}<span class="text-muted">Not supported by the author</span>{% endif %} {% if l.can_renew_support %}<form method="post" action="{% url 'orders:renew_support' l.key %}" class="inline">{% csrf_token %}<button class="ml-1 font-medium text-brand-600 hover:underline">{% if l.support_active %}Extend{% else %}Renew{% endif %} support +{{ l.product.support_extension_months }} mo · {% price l.support_renewal_price %}</button></form>{% endif %}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% for f in row.files %}
+        <form method="post" action="{% url 'downloads:request' l.key f.pk %}">{% csrf_token %}<button class="{% if f.kind == 'main' %}btn-primary{% else %}btn-ghost{% endif %} !py-2" {% if l.status != 'active' %}disabled{% endif %}>{% if f.kind == 'main' %}Download{% else %}{{ f.get_kind_display }}{% endif %} <span class="text-xs opacity-75">{{ f.size|filesize }}</span></button></form>
+        {% empty %}<span class="text-xs text-muted">Files not available yet</span>{% endfor %}
+        <div class="relative" data-dropdown><button data-dropdown-toggle class="btn-ghost !px-3 !py-2" aria-label="More">⋯</button>
+          <div class="dropdown-panel absolute right-0 top-11 z-10 hidden w-56 rounded-2xl border border-line bg-surface p-2 text-sm shadow-card">
+            <a class="menu-link" href="{% url 'dashboard:licence' l.key %}">Licence & activations</a>
+            <a class="menu-link" href="{% url 'downloads:certificate' l.key %}" target="_blank">Licence certificate</a>
+            {% if l.order_item %}<a class="menu-link" href="{% url 'orders:invoice' l.order_item.order.number %}" target="_blank">Invoice</a>{% endif %}
+            <a class="menu-link" href="{% url 'support:ticket_create' %}?licence={{ l.pk }}">Get support</a>
+            {% if l.order_item %}<a class="menu-link" href="{{ l.product.get_absolute_url }}#reviews">Rate this item</a>
+            <a class="menu-link text-rose-500" href="{% url 'support:dispute_create' l.order_item.pk %}">Request refund</a>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% if row.api %}
+    <div class="mt-3 rounded-xl border border-brand/20 bg-brand/5 p-3 text-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2"><b>API access</b><span class="text-xs text-muted">{{ row.api.used }} calls this month{% if row.api.quota %} of {{ row.api.quota }}{% else %} · unlimited{% endif %}</span></div>
+      {% if row.api.quota %}<div class="meter mt-2"><span style="width: {{ row.api.pct }}%"></span></div>{% endif %}
+      <div class="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs"><span class="text-muted">API key</span><span>{{ l.key }}</span><button type="button" class="text-brand-600" data-copy="{{ l.key }}">Copy</button>{% if l.product.api_base_url %}<span class="text-muted">· {{ l.product.api_base_url }}</span>{% endif %}</div>
+    </div>
+    {% endif %}
+    <div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-raised/60 px-3 py-2 font-mono text-xs"><span class="text-muted">Purchase code</span><span class="truncate">{{ l.purchase_code }}</span><button type="button" class="text-brand-600" data-copy="{{ l.purchase_code }}">Copy</button></div>
+  </div>
+  {% endwith %}{% empty %}
+  {% include "partials/empty.html" with title="No downloads yet" text="Purchased items appear here with their licence keys." url="/browse/" cta="Browse items" %}
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

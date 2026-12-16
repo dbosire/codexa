@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}{{ title }} | Codexa{% endblock %}
+{% block meta_description %}{{ tagline }}{% endblock %}
+{% block content %}
+<section class="relative overflow-hidden border-b border-line">
+  <div class="hero-glow absolute inset-0"></div><div class="grid-bg absolute inset-0 opacity-50"></div>
+  <div class="relative mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 2xl:px-16">
+    <nav class="text-sm text-muted"><a href="/" class="hover:text-ink">Home</a> / <span class="text-ink">{{ title }}</span></nav>
+    <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+      <div class="flex items-center gap-4"><span class="cat-icon !h-16 !w-16 !rounded-2xl !text-2xl" data-icon="{{ icon }}"></span>
+        <div><h1 class="font-display text-3xl font-semibold sm:text-5xl">{{ title }}</h1><p class="mt-2 max-w-2xl text-lg text-muted">{{ tagline }}</p></div></div>
+      <div class="flex gap-3 text-sm">
+        <div class="kpi !py-2"><div class="kpi-label">Items</div><div class="font-display text-xl font-semibold">{{ total }}</div></div>
+        {% if item_type == "system" and with_install %}<div class="kpi !py-2"><div class="kpi-label">With installation service</div><div class="font-display text-xl font-semibold">{{ with_install }}</div></div>{% endif %}
+      </div>
+    </div>
+    {% if industries %}
+    <div class="mt-8"><p class="text-xs font-semibold uppercase tracking-wider text-muted">By industry</p>
+      <div class="mt-3 flex flex-wrap gap-2">{% for i in industries %}<a href="?industry={{ i.slug }}" class="chip !px-3 !py-1.5 {% if params.industry == i.slug %}chip-active{% endif %}"><span>{{ i.icon }}</span>{{ i.name }}</a>{% endfor %}</div></div>
+    {% endif %}
+    {% if categories %}
+    <div class="mt-5 flex flex-wrap gap-2">{% for c in categories %}<a href="?category={{ c.slug }}" class="chip {% if params.category == c.slug %}chip-active{% endif %}">{{ c.name }}</a>{% endfor %}</div>
+    {% endif %}
+  </div>
+</section>
+
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16">
+  {% if item_type == "system" and not params.industry and not params.category %}
+  <div class="mb-10 grid gap-4 md:grid-cols-3">
+    <div class="card card-pad"><p class="text-2xl">🧩</p><h3 class="mt-2 font-semibold">Complete, not a starter</h3><p class="mt-1 text-sm text-muted">Every system ships with an admin panel, user roles and the modules listed on its page.</p></div>
+    <div class="card card-pad"><p class="text-2xl">🛠️</p><h3 class="mt-2 font-semibold">Installed for you</h3><p class="mt-1 text-sm text-muted">Many authors offer paid installation and setup - look for the installation badge.</p></div>
+    <div class="card card-pad"><p class="text-2xl">🔑</p><h3 class="mt-2 font-semibold">Try before you buy</h3><p class="mt-1 text-sm text-muted">Log into the live demo with the demo accounts shown on each system.</p></div>
+  </div>
+  {% endif %}
+  {% if featured %}<h2 class="section-title">Featured {{ title|lower }}</h2><div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{% for p in featured %}{% include "partials/product_card.html" %}{% endfor %}</div><hr class="my-10 border-line">{% endif %}
+
+  <div class="grid gap-8 lg:grid-cols-[260px_1fr]">
+    <aside class="lg:sticky lg:top-24 lg:self-start">
+      <details class="card card-pad" open data-mobile-collapse><summary class="cursor-pointer font-semibold lg:hidden">Filters</summary>
+        <form method="get" class="mt-4 space-y-5 text-sm lg:mt-0">
+          {% if params.industry %}<input type="hidden" name="industry" value="{{ params.industry }}">{% endif %}
+          {% if params.category %}<input type="hidden" name="category" value="{{ params.category }}">{% endif %}
+          <div><h3 class="mb-2 font-semibold">Price (USD)</h3><div class="flex items-center gap-2"><input name="min_price" value="{{ params.min_price }}" placeholder="Min" class="w-full rounded-xl border border-line bg-surface px-3 py-2"><span class="text-muted">–</span><input name="max_price" value="{{ params.max_price }}" placeholder="Max" class="w-full rounded-xl border border-line bg-surface px-3 py-2"></div></div>
+          {% if item_type == "system" or item_type == "app" %}
+          <div><h3 class="mb-2 font-semibold">Deployment</h3><select name="deployment" class="w-full rounded-xl border border-line bg-surface px-3 py-2"><option value="">Any</option><option value="self_hosted" {% if params.deployment == "self_hosted" %}selected{% endif %}>Self-hosted</option><option value="saas" {% if params.deployment == "saas" %}selected{% endif %}>Hosted (SaaS)</option></select></div>
+          <div class="space-y-2"><h3 class="font-semibold">Includes</h3>
+            <label class="flex items-center gap-2"><input type="checkbox" name="mobile_app" value="1" {% if params.mobile_app %}checked{% endif %} class="accent-brand"> Mobile app</label>
+            <label class="flex items-center gap-2"><input type="checkbox" name="installation" value="1" {% if params.installation %}checked{% endif %} class="accent-brand"> Installation service</label>
+            <label class="flex items-center gap-2"><input type="checkbox" name="white_label" value="1" {% if params.white_label %}checked{% endif %} class="accent-brand"> White-label rights</label></div>
+          {% endif %}
+          <div><h3 class="mb-2 font-semibold">Technology</h3><input name="frameworks" value="{{ params.frameworks }}" placeholder="Laravel, Django, Flutter…" class="w-full rounded-xl border border-line bg-surface px-3 py-2"></div>
+          <div><h3 class="mb-2 font-semibold">Rating</h3><select name="rating" class="w-full rounded-xl border border-line bg-surface px-3 py-2"><option value="">Any</option><option value="4" {% if params.rating == "4" %}selected{% endif %}>4★ & up</option><option value="3" {% if params.rating == "3" %}selected{% endif %}>3★ & up</option></select></div>
+          <div class="flex gap-2"><button class="btn-primary flex-1">Apply</button><a href="?" class="btn-ghost">Reset</a></div>
+        </form>
+      </details>
+    </aside>
+    <div>
+      <div class="mb-5 flex items-center justify-between"><p class="text-sm text-muted">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }}</p>
+        <form method="get" class="flex items-center gap-2">{% for k, v in request.GET.items %}{% if k != "sort" and k != "page" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}<select name="sort" onchange="this.form.submit()" class="rounded-xl border border-line bg-surface px-3 py-2 text-sm">{% for k, label in sorts %}<option value="{{ k }}" {% if sort == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form></div>
+      {% if page.object_list %}<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{% for p in page.object_list %}{% include "partials/product_card.html" %}{% endfor %}</div>{% include "partials/pagination.html" %}
+      {% else %}{% include "partials/empty.html" with title="Nothing here yet" text="Try removing a filter - or sell your own!" url="/sell/apply/" cta="Start selling" %}{% endif %}
+    </div>
+  </div>
+  <div class="relative mt-16 overflow-hidden rounded-[2rem] bg-gradient-to-r from-brand-600 to-accent p-8 text-white sm:p-10">
+    <div class="sm:flex sm:items-center sm:justify-between"><div><h2 class="font-display text-2xl font-semibold">Built {{ singular_label }} people need?</h2><p class="mt-1 text-white/85">Sell it on Codexa - licensing, updates, installation services and M-Pesa payouts built in.</p></div>
+      <a href="{% url 'vendors:apply' %}" class="mt-4 inline-block rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-brand-700 sm:mt-0">Start selling</a></div>
+  </div>
+</div>
+{% endblock %}

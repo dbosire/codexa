@@ -1,0 +1,5 @@
+# Production server (Linux, MySQL + Apache). Install with: pip install -r requirements-prod.txt
+-r requirements.txt
+mysqlclient>=2.2      # needs: apt install pkg-config default-libmysqlclient-dev build-essential python3-dev
+gunicorn>=23.0
+argon2-cffi>=23.1     # stronger password hashing (picked up automatically)

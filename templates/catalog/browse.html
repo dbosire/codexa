@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}{% if q %}“{{ q }}” - {% endif %}{{ heading|default:"Browse items" }} | Codexa{% endblock %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="eyebrow">Marketplace</p>
+      <h1 class="mt-1 font-display text-3xl font-semibold">{% if q %}Results for “{{ q }}”{% else %}{{ heading|default:"All items" }}{% endif %}</h1>
+      <p class="mt-1 text-sm text-muted">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }}</p>
+    </div>
+    {% if sorts %}
+    <form method="get" class="flex items-center gap-2">
+      {% for k, v in params.items %}{% if k != "sort" and k != "page" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+      <label for="sort" class="text-sm text-muted">Sort</label>
+      <select id="sort" name="sort" onchange="this.form.submit()" class="rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+        {% for k, label in sorts %}<option value="{{ k }}" {% if sort == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+  </div>
+  {% if popular_searches and not q %}<div class="mt-4 flex flex-wrap gap-2">{% for s in popular_searches %}<a class="chip" href="?q={{ s.term|urlencode }}">{{ s.term }}</a>{% endfor %}</div>{% endif %}
+
+  <div class="mt-8 grid gap-8 lg:grid-cols-[260px_1fr]">
+    <aside class="lg:sticky lg:top-24 lg:self-start">
+      <details class="card card-pad" open data-mobile-collapse><summary class="cursor-pointer font-semibold lg:hidden">Filters</summary><div class="mt-4 lg:mt-0">{% include "catalog/_filters.html" %}</div></details>
+    </aside>
+    <div>
+      {% if page.object_list %}
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{% for p in page.object_list %}{% include "partials/product_card.html" %}{% endfor %}</div>
+      {% include "partials/pagination.html" %}
+      {% else %}
+      {% include "partials/empty.html" with icon="?" title="No items match your search" text="Try fewer filters, a broader keyword, or browse a category." url="/browse/" cta="Clear search" %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

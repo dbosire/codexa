@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}Your cart | Codexa{% endblock %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16">
+  <h1 class="font-display text-3xl font-semibold">Your cart</h1>
+  {% if summary and summary.lines %}
+  <div class="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+    <ul class="space-y-3">
+      {% for line in summary.lines %}{% with it=line.item %}
+      <li class="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+        <a href="{{ it.product.get_absolute_url }}" class="block h-20 w-32 shrink-0 overflow-hidden rounded-xl bg-raised">{% if it.product.thumbnail %}<img src="{{ it.product.thumbnail.url }}" class="h-full w-full object-cover" alt="">{% endif %}</a>
+        <div class="min-w-0 flex-1">
+          <a href="{{ it.product.get_absolute_url }}" class="font-semibold hover:text-brand-600">{{ it.product.title }}</a>
+          <p class="text-xs text-muted">by {{ it.product.vendor.store_name }}</p>
+          {% if it.is_support_renewal %}
+          <p class="mt-2 text-sm"><span class="chip chip-active">Support renewal</span> <span class="text-muted">+{{ it.support_months }} months for licence <span class="font-mono text-xs">{{ it.renews_licence.key }}</span>{% if it.quantity > 1 %} · {{ it.quantity }} seats{% endif %}</span></p>
+          <form method="post" action="{% url 'orders:update' it.pk %}" class="mt-1 text-sm">{% csrf_token %}<button name="action" value="remove" class="text-xs text-muted hover:text-rose-500">Remove</button></form>
+          {% else %}
+          <form method="post" action="{% url 'orders:update' it.pk %}" class="mt-2 flex flex-wrap items-center gap-2 text-sm">{% csrf_token %}
+            <select name="licence_type" onchange="this.form.submit()" class="rounded-lg border border-line bg-surface px-2 py-1">{% for o in it.product.licence_options %}<option value="{{ o.licence_type.pk }}" {% if o.licence_type == it.licence_type %}selected{% endif %}>{{ o.licence_type.name }}</option>{% empty %}<option>{{ it.licence_type.name }}</option>{% endfor %}</select>
+            <label class="text-muted">Seats</label><input type="number" min="1" max="50" name="quantity" value="{{ it.quantity }}" onchange="this.form.submit()" class="w-16 rounded-lg border border-line bg-surface px-2 py-1">
+            <button name="action" value="remove" class="ml-2 text-xs text-muted hover:text-rose-500">Remove</button>
+            {% if it.product.offers_support_extension %}
+            <label class="flex w-full cursor-pointer items-center gap-2 text-xs text-muted"><input type="hidden" name="support" value="0"><input type="checkbox" name="support" value="1" class="accent-brand" onchange="this.form.submit()" {% if it.support_months %}checked{% endif %}>
+              Extend support to {{ it.support_total_months }} months <span class="font-medium text-ink">+{% price it.support_offer_price %}{% if it.quantity > 1 %} per seat{% endif %}</span></label>
+            {% endif %}
+          </form>
+          {% endif %}
+        </div>
+        <div class="text-right">
+          {% if line.discount %}<div class="text-xs text-muted line-through">{% price line.gross %}</div>{% endif %}
+          <div class="font-display text-lg font-semibold">{% price line.net %}</div>
+        </div>
+      </li>
+      {% endwith %}{% endfor %}
+    </ul>
+    <aside class="card card-pad h-fit lg:sticky lg:top-24">
+      <h2 class="font-semibold">Order summary</h2>
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd>{% price summary.subtotal %}</dd></div>
+        {% if summary.discount %}<div class="flex justify-between text-emerald-600"><dt>Discounts</dt><dd>−{% price summary.discount %}</dd></div>{% endif %}
+        <div class="flex justify-between"><dt class="text-muted">Tax</dt><dd>{% if summary.tax_rule %}{% price summary.tax %}{% else %}<span class="text-muted">at checkout</span>{% endif %}</dd></div>
+        <div class="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>Total</dt><dd>{% price summary.total %}</dd></div>
+      </dl>
+      <form method="post" action="{% url 'orders:coupon' %}" class="mt-5 flex gap-2">{% csrf_token %}
+        {% if summary.coupon %}<span class="chip chip-active flex-1">{{ summary.coupon.code }} applied</span><button name="remove" value="1" class="btn-ghost !py-2 text-xs">Remove</button>
+        {% else %}<input name="code" placeholder="Coupon code" class="flex-1 rounded-xl border border-line bg-surface px-3 py-2 text-sm uppercase"><button class="btn-ghost !py-2">Apply</button>{% endif %}
+      </form>
+      {% if summary.coupon_error %}<p class="mt-2 text-xs text-rose-500">{{ summary.coupon_error }}</p>{% endif %}
+      <a href="{% url 'orders:checkout' %}" class="btn-primary mt-5 w-full">Checkout</a>
+      <p class="mt-3 text-center text-xs text-muted">M-Pesa · Visa · Mastercard · PayPal · Bank</p>
+    </aside>
+  </div>
+  {% else %}
+  <div class="mt-8">{% include "partials/empty.html" with icon="⊕" title="Your cart is empty" text="Find something great to build with." url="/browse/" cta="Browse items" %}</div>
+  {% endif %}
+</div>
+{% endblock %}

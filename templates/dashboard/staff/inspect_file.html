@@ -1,0 +1,7 @@
+{% extends "dashboard/staff/_base.html" %}
+{% block title %}Inspect {{ path }}{% endblock %}
+{% block dash %}
+<p class="text-sm text-muted">{{ file.original_name }} › <span class="font-mono text-ink">{{ path }}</span></p>
+<p class="mt-1 text-xs text-muted">Read-only. Content is escaped and never executed.</p>
+<pre class="code-view mt-4">{{ content }}</pre>
+{% endblock %}

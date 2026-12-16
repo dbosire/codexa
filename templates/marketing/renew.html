@@ -1,0 +1,17 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Renew membership | Codexa{% endblock %}
+{% block dash %}
+<a href="{% url 'dashboard:subscriptions' %}" class="text-sm text-muted hover:text-ink">← Membership</a>
+<h1 class="mt-2 font-display text-2xl font-semibold">Renew {{ subscription.plan.name }}</h1>
+<p class="mt-1 text-sm text-muted">{% if subscription.status == "past_due" %}Your last payment didn't go through. You keep access until {{ subscription.grace_until|date:"M j, Y" }}.{% elif subscription.current_period_end %}Current period ends {{ subscription.current_period_end|date:"M j, Y" }}. Renewing now adds a full {{ subscription.plan.get_interval_display|lower }} period after that.{% endif %}</p>
+<form method="post" class="card card-pad mt-6 max-w-lg space-y-3">{% csrf_token %}
+  <div class="flex items-baseline justify-between"><span class="text-sm text-muted">Amount</span><span class="font-display text-2xl font-semibold">{% price subscription.plan.price %}<span class="text-sm font-normal text-muted">/{{ subscription.plan.interval }}</span></span></div>
+  <select name="gateway" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" onchange="this.form.phone.classList.toggle('hidden', this.value!=='mpesa')">
+    {% for g in gateways %}<option value="{{ g.code }}" {% if g.code == subscription.renewal_gateway %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+  </select>
+  <input name="phone" value="{{ subscription.mpesa_phone }}" placeholder="M-Pesa number, e.g. 0712 345 678" class="{% if subscription.renewal_gateway != 'mpesa' %}hidden{% endif %} w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+  <button class="btn-primary w-full">Pay & renew</button>
+  <p class="text-xs text-muted">Card payments save your card for automatic renewals; you can turn auto-renew off at any time.</p>
+</form>
+{% endblock %}

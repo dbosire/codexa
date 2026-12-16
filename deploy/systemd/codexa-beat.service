@@ -1,0 +1,15 @@
+[Unit]
+Description=Codexa scheduled jobs (Celery beat: reminders, renewals, exchange rates)
+After=network.target redis-server.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/codexa
+ExecStart=/var/www/codexa/.venv/bin/celery -A codexa beat --loglevel=INFO \
+    --schedule=/var/www/codexa/var/celerybeat-schedule
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

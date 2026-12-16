@@ -1,0 +1,1 @@
+<span class="rep-badge rep-{{ rep.style }}" title="Reputation {{ rep.score }}/100 - ratings, support speed, customer satisfaction, sales, update frequency and verification">{% if rep.style == "elite" %}★{% elif rep.style == "trusted" %}◆{% else %}●{% endif %} {{ rep.level }}{% if rep.level != "New Author" %} · {{ rep.score }}{% endif %}</span>

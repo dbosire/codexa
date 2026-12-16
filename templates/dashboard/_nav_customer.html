@@ -1,0 +1,14 @@
+{% with p=request.path %}
+<a href="{% url 'dashboard:home' %}" class="side-link {% if p == '/account/' %}active{% endif %}">Overview</a>
+<a href="{% url 'dashboard:downloads' %}" class="side-link {% if '/downloads' in p or '/licences/' in p %}active{% endif %}">Downloads & licences</a>
+<a href="{% url 'dashboard:updates' %}" class="side-link {% if '/account/updates' in p %}active{% endif %}">Update centre</a>
+<a href="{% url 'dashboard:orders' %}" class="side-link {% if '/account/orders' in p %}active{% endif %}">Orders & invoices</a>
+<a href="{% url 'dashboard:wishlist' %}" class="side-link {% if 'wishlist' in p %}active{% endif %}">Wishlist</a>
+<a href="{% url 'messaging:inbox' %}" class="side-link {% if '/messages' in p %}active{% endif %}">Messages{% if unread_messages %} <span class="ml-auto rounded-full bg-brand px-1.5 text-[10px] text-white">{{ unread_messages }}</span>{% endif %}</a>
+<a href="{% url 'messaging:notifications' %}" class="side-link {% if 'notifications' in p and 'settings' not in p %}active{% endif %}">Notifications</a>
+<a href="{% url 'support:tickets' %}" class="side-link {% if '/support/' in p %}active{% endif %}">Support</a>
+<a href="{% url 'dashboard:subscriptions' %}" class="side-link {% if 'subscriptions' in p %}active{% endif %}">Membership</a>
+<a href="{% url 'marketing:affiliate' %}" class="side-link {% if 'affiliates' in p %}active{% endif %}">Affiliate</a>
+<a href="{% url 'accounts:settings' %}" class="side-link {% if '/settings' in p %}active{% endif %}">Settings</a>
+{% if user.has_vendor_application %}<a href="{% url 'dashboard:vendor_home' %}" class="side-link">→ Vendor dashboard</a>{% endif %}
+{% endwith %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Blog | Codexa{% endblock %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 2xl:px-16">
+  <p class="eyebrow">Codexa blog</p><h1 class="mt-1 font-display text-4xl font-semibold">Guides, launches & creator stories</h1>
+  <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {% for post in page.object_list %}
+    <a href="{{ post.get_absolute_url }}" class="pcard"><div class="pcard-media">{% if post.cover %}<img src="{{ post.cover.url }}" alt="" loading="lazy">{% endif %}</div><div class="p-5"><p class="text-xs text-muted">{{ post.publish_at|date:"M j, Y" }}</p><h2 class="mt-1 font-semibold">{{ post.title }}</h2><p class="mt-2 line-clamp-2 text-sm text-muted">{{ post.excerpt }}</p></div></a>
+    {% empty %}<p class="text-muted">No posts yet.</p>{% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

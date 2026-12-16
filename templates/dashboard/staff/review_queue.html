@@ -1,0 +1,14 @@
+{% extends "dashboard/staff/_base.html" %}
+{% load codexa %}
+{% block title %}Review queue | Codexa{% endblock %}
+{% block dash %}
+<div class="flex items-center justify-between"><h1 class="font-display text-2xl font-semibold">Review queue</h1>{% if not user.is_superuser %}<a href="?all=1" class="chip">Show all teams</a>{% endif %}</div>
+<h2 class="mt-6 font-semibold">New submissions <span class="text-muted">({{ products|length }})</span></h2>
+<div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Item</th><th>Vendor</th><th>Category</th><th>Waiting</th><th></th></tr></thead><tbody>
+{% for p in products %}<tr><td class="font-medium">{{ p.title }}</td><td>{{ p.vendor.store_name }}{% if p.vendor.is_verified %} ✓{% endif %}</td><td>{{ p.primary_category.name }}</td><td class="text-xs text-muted">{{ p.updated_at|timesince }}</td><td class="text-right"><a href="{% url 'dashboard:staff_review_product' p.pk %}" class="btn-primary !py-1.5">Review</a></td></tr>
+{% empty %}<tr><td colspan="5" class="py-8 text-center text-muted">Queue is clear 🎉</td></tr>{% endfor %}</tbody></table></div>
+<h2 class="mt-8 font-semibold">Updates to live items <span class="text-muted">({{ versions|length }})</span></h2>
+<div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Item</th><th>Version</th><th>Type</th><th>Waiting</th><th></th></tr></thead><tbody>
+{% for v in versions %}<tr><td class="font-medium">{{ v.product.title }}</td><td class="font-mono">v{{ v.version }}</td><td>{% status_badge v.release_type v.get_release_type_display %}{% if v.is_urgent %} <span class="chip !py-0 text-rose-500">Urgent</span>{% endif %}</td><td class="text-xs text-muted">{{ v.created_at|timesince }}</td><td class="text-right"><a href="{% url 'dashboard:staff_review_product' v.product.pk %}" class="btn-ghost !py-1.5">Review</a></td></tr>
+{% empty %}<tr><td colspan="5" class="py-8 text-center text-muted">No pending updates.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

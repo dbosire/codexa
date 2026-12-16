@@ -1,0 +1,21 @@
+Django>=5.2,<7
+djangorestframework>=3.15
+django-filter>=24.0
+django-allauth[socialaccount,mfa]>=65.0
+Pillow>=10.0
+celery>=5.4
+redis>=5.0
+requests>=2.32
+pyotp>=2.9
+python-dotenv>=1.0
+nh3>=0.2
+anthropic>=2.8          # AI assistant, code review, docs, search, translation
+polib>=1.2              # compiles translation catalogues without GNU gettext
+
+# Production extras (uncomment as needed)
+# psycopg[binary]>=3.2        # PostgreSQL
+# mysqlclient>=2.2            # MySQL
+# django-storages[s3]>=1.14   # S3-compatible object storage (AWS S3, Cloudflare R2, Wasabi, MinIO)
+# gunicorn>=23.0
+# sentry-sdk>=2.0
+# opensearch-py>=2.6          # OpenSearch / Elasticsearch search backend

@@ -1,0 +1,27 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% load codexa %}
+{% block title %}{% if bundle %}Edit bundle{% else %}New bundle{% endif %} | Codexa{% endblock %}
+{% block dash %}
+<a href="{% url 'dashboard:vendor_bundles' %}" class="text-sm text-muted hover:text-ink">← Bundles</a>
+<h1 class="mt-1 font-display text-2xl font-semibold">{% if bundle %}{{ bundle.title }}{% else %}New bundle{% endif %}</h1>
+<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+  <form method="post" class="card card-pad form-skin">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% include "dashboard/vendor/_field.html" with f=form.title %}
+    {% include "dashboard/vendor/_field.html" with f=form.description %}
+    <div class="field"><label>Items in this bundle</label><div class="grid gap-2 sm:grid-cols-2">{% for cb in form.products %}<label class="flex items-center gap-2 rounded-xl border border-line p-2 text-sm">{{ cb.tag }} {{ cb.choice_label }}</label>{% empty %}<p class="text-sm text-muted">Publish at least two paid items first.</p>{% endfor %}</div>{% for e in form.products.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      {% include "dashboard/vendor/_field.html" with f=form.discount_percent %}
+      {% include "dashboard/vendor/_field.html" with f=form.licence_type %}
+      {% include "dashboard/vendor/_field.html" with f=form.starts_at %}
+      {% include "dashboard/vendor/_field.html" with f=form.ends_at %}
+    </div>
+    <label class="field flex items-center gap-2 text-sm">{{ form.is_active }} Bundle is available for sale</label>
+    <div class="flex gap-2"><button type="submit" class="!w-auto">Save bundle</button>{% if bundle %}<button type="submit" name="delete" value="1" class="!w-auto !bg-none !bg-raised !text-rose-600" onclick="return confirm('Delete this bundle?')">Delete</button>{% endif %}</div>
+  </form>
+  {% if pricing %}<aside class="card card-pad h-fit text-sm"><h2 class="font-semibold">Pricing preview</h2>
+    <ul class="mt-3 space-y-1">{% for p in pricing.items %}<li class="flex justify-between gap-2"><span class="truncate">{{ p.title }}</span><span>{% money pricing.allocated|get_item:p.pk %}</span></li>{% endfor %}</ul>
+    <div class="mt-3 border-t border-line pt-3"><div class="flex justify-between"><span class="text-muted">Separately</span><s>{% money pricing.individual_total %}</s></div><div class="flex justify-between font-semibold"><span>Bundle</span><span>{% money pricing.price %}</span></div></div>
+    <p class="mt-2 text-xs text-muted">Each item's share is used for its commission, earnings and refunds.</p></aside>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+media/
+protected/
+staticfiles/
+requirements.lock.txt
+.DS_Store
+var/
+*.log
+celerybeat-schedule*
+.claude/settings.local.json
+Thumbs.db

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}Membership plans | Codexa{% endblock %}
+{% block content %}
+<section class="relative overflow-hidden"><div class="hero-glow absolute inset-0"></div>
+<div class="relative mx-auto w-full px-4 py-16 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="text-center"><p class="eyebrow">Codexa membership</p><h1 class="mt-2 font-display text-4xl font-semibold">Unlimited downloads. One simple price.</h1><p class="mx-auto mt-3 max-w-2xl text-muted">Access thousands of subscription-eligible templates, UI kits, graphics and audio with a commercial licence. Cancel any time.</p></div>
+  {% if current %}<p class="mt-6 text-center text-sm">You're on <b>{{ current.plan.name }}</b> until {{ current.current_period_end|date:"M j, Y" }}.</p>{% endif %}
+  <div class="mt-12 grid gap-6 md:grid-cols-3">
+    {% for plan in plans %}
+    <div class="card card-pad flex flex-col {% if forloop.counter == 2 %}relative ring-2 ring-brand shadow-glow{% endif %}">
+      {% if forloop.counter == 2 %}<span class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">Most popular</span>{% endif %}
+      <h2 class="font-display text-xl font-semibold">{{ plan.name }}</h2><p class="mt-1 text-sm text-muted">{{ plan.description }}</p>
+      <div class="mt-5"><span class="font-display text-4xl font-semibold">{% if plan.is_free %}Free{% else %}{% price plan.price %}{% endif %}</span>{% if not plan.is_free %}<span class="text-muted">/{{ plan.interval }}</span>{% endif %}</div>
+      <ul class="mt-6 flex-1 space-y-2 text-sm">{% for f in plan.feature_list %}<li class="flex gap-2"><span class="text-emerald-500">✓</span>{{ f }}</li>{% endfor %}</ul>
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'marketing:subscribe' plan.slug %}" class="mt-6 space-y-2">{% csrf_token %}
+        {% if not plan.is_free %}<select name="gateway" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" onchange="this.form.phone.classList.toggle('hidden', this.value!=='mpesa')">{% for g in gateways %}<option value="{{ g.code }}">{{ g.name }}</option>{% endfor %}</select>
+        <input name="phone" placeholder="M-Pesa number" class="hidden w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm">{% endif %}
+        <button class="{% if forloop.counter == 2 %}btn-primary{% else %}btn-ghost{% endif %} w-full">{% if plan.is_free %}Join free{% else %}Subscribe{% endif %}</button>
+      </form>
+      {% else %}<a href="{% url 'account_signup' %}?next={{ request.path }}" class="btn-primary mt-6 w-full">Get started</a>{% endif %}
+    </div>
+    {% empty %}<p class="text-center text-muted md:col-span-3">Plans are coming soon.</p>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}

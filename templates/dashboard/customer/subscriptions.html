@@ -1,0 +1,29 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Membership | Codexa{% endblock %}
+{% block dash %}
+<div class="flex items-center justify-between"><h1 class="font-display text-2xl font-semibold">Membership</h1><a href="{% url 'marketing:plans' %}" class="btn-ghost">View plans</a></div>
+<div class="mt-6 space-y-3">
+{% for s in subscriptions %}
+<div class="card p-4">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div class="flex-1">
+      <div class="flex items-center gap-2"><b>{{ s.plan.name }}</b>{% status_badge s.status s.get_status_display %}</div>
+      <p class="mt-0.5 text-xs text-muted">
+        {% if s.status == "past_due" %}<span class="text-amber-600">Payment failed - access continues until {{ s.grace_until|date:"M j, Y" }}.</span>
+        {% elif s.current_period_end %}{% if s.auto_renew and s.status == "active" %}Renews{% else %}Ends{% endif %} {{ s.current_period_end|date:"M j, Y" }}{% endif %}
+        · {{ s.downloads_this_period }} downloads this period{% if s.plan.download_quota %} of {{ s.plan.download_quota }}{% endif %}
+      </p>
+      {% if s.status == "active" or s.status == "past_due" %}<p class="mt-1 text-xs text-muted">Auto-renew: {% if s.auto_renew %}{% if s.card_summary %}{{ s.card_summary }}{% elif s.renewal_gateway == "mpesa" %}M-Pesa prompt to {{ s.mpesa_phone }}{% elif s.can_auto_charge %}on{% else %}we'll email you a renewal link{% endif %}{% else %}off{% endif %}</p>{% endif %}
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {% if s.status == "past_due" or s.status == "expired" or s.status == "pending" %}<a href="{% url 'marketing:renew' s.pk %}" class="btn-primary !py-2">{% if s.status == "pending" %}Complete payment{% else %}Renew now{% endif %}</a>{% endif %}
+      {% if s.status == "active" and s.auto_renew %}<form method="post" action="{% url 'marketing:cancel' s.pk %}">{% csrf_token %}<button class="btn-danger">Cancel auto-renew</button></form>{% endif %}
+      {% if s.status == "active" and not s.auto_renew %}<form method="post" action="{% url 'marketing:resume' s.pk %}">{% csrf_token %}<button class="btn-ghost !py-2">Turn auto-renew on</button></form>{% endif %}
+    </div>
+  </div>
+  {% with pays=s.payments.all|slice:":3" %}{% if pays %}<ul class="mt-3 space-y-1 border-t border-line pt-3 text-xs text-muted">{% for p in pays %}<li class="flex justify-between"><span>{{ p.created_at|date:"M j, Y" }} · {{ p.gateway|upper }}{% if p.method_detail == "auto_renewal" %} · automatic{% endif %}</span><span>{% money p.amount p.currency %} · {{ p.get_status_display }}</span></li>{% endfor %}</ul>{% endif %}{% endwith %}
+</div>
+{% empty %}{% include "partials/empty.html" with title="No membership" text="Get unlimited downloads from selected categories with a Codexa membership." url="/membership/" cta="See plans" %}{% endfor %}
+</div>
+{% endblock %}

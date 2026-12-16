@@ -1,0 +1,19 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% load codexa %}
+{% block title %}Statement | Codexa{% endblock %}
+{% block dash %}
+<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <h1 class="font-display text-2xl font-semibold">Earnings statement</h1>
+  <form class="flex flex-wrap items-end gap-2 text-sm"><label>From<input type="date" name="start" value="{{ start|date:'Y-m-d' }}" class="ml-1 rounded-lg border border-line bg-surface px-2 py-1"></label><label>To<input type="date" name="end" value="{{ end|date:'Y-m-d' }}" class="ml-1 rounded-lg border border-line bg-surface px-2 py-1"></label><button class="btn-ghost !py-1.5">Update</button><a href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&export=csv" class="btn-ghost !py-1.5">CSV</a><button type="button" onclick="print()" class="btn-ghost !py-1.5">Print</button></form>
+</div>
+<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="kpi"><div class="kpi-label">Net sales</div><div class="kpi-value">{% money totals.gross %}</div></div>
+  <div class="kpi"><div class="kpi-label">Commission</div><div class="kpi-value">{% money totals.commission %}</div></div>
+  <div class="kpi"><div class="kpi-label">Earnings</div><div class="kpi-value">{% money totals.net %}</div></div>
+  <div class="kpi"><div class="kpi-label">Refunded</div><div class="kpi-value">{% money totals.refunded %}</div></div>
+</div>
+<div class="card mt-6 overflow-x-auto"><table class="tbl"><thead><tr><th>Date</th><th>Order</th><th>Item</th><th class="text-right">Net sale</th><th class="text-right">Commission</th><th class="text-right">Earning</th></tr></thead><tbody>
+{% for i in items %}<tr><td class="text-xs">{{ i.order.paid_at|date:"M j, Y" }}</td><td class="font-mono text-xs">{{ i.order.number }}</td><td>{{ i.product_title }}</td><td class="text-right">{% money i.net_amount %}</td><td class="text-right">{% money i.commission_amount %}</td><td class="text-right">{% money i.vendor_earning %}</td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">No sales in this period.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if payouts %}<h2 class="mt-6 font-semibold">Payouts in period</h2><ul class="card mt-2 divide-y divide-line text-sm">{% for w in payouts %}<li class="flex justify-between px-4 py-2"><span>{{ w.reference }} · {{ w.processed_at|date:"M j" }}</span><span>{% money w.amount %}</span></li>{% endfor %}</ul>{% endif %}
+{% endblock %}

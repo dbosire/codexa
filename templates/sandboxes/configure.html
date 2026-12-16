@@ -1,0 +1,33 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% load codexa %}
+{% block title %}Sandbox demos | {{ product.title }}{% endblock %}
+{% block dash %}
+<a href="{% url 'dashboard:vendor_product_edit' product.pk %}" class="text-sm text-muted hover:text-ink">← {{ product.title }}</a>
+<h1 class="mt-1 font-display text-2xl font-semibold">Live sandbox demos</h1>
+<p class="mt-1 max-w-2xl text-sm text-muted">Give signed-in shoppers a private, temporary copy of your app to try before buying. Codexa limits launches per buyer and expires sandboxes automatically; buyers are identified to you only by an anonymous reference.</p>
+<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
+  <form method="post" class="card card-pad form-skin">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <label class="field flex items-center gap-2 text-sm">{{ form.is_enabled }} Offer sandbox demos on the item page</label>
+    <div class="grid gap-x-4 sm:grid-cols-2">{% for f in form %}{% if f.name != "is_enabled" %}{% include "dashboard/vendor/_field.html" with cls="" %}{% endif %}{% endfor %}</div>
+    <div class="flex flex-wrap gap-2"><button type="submit" class="!w-auto">Save</button>{% if config.is_enabled %}<button type="submit" name="action" value="test" class="!w-auto !bg-none !bg-raised !text-ink">Launch a test sandbox</button>{% endif %}</div>
+  </form>
+  <div class="space-y-4">
+    <div class="card card-pad text-sm"><h2 class="font-semibold">Webhook provider</h2>
+      <p class="mt-1 text-muted">Codexa POSTs signed JSON to your endpoint. Verify <code class="font-mono text-xs">X-Codexa-Signature</code> with this secret:</p>
+      <div class="mt-2 flex items-center gap-2"><code class="break-all font-mono text-xs">{{ config.secret }}</code><button class="text-xs text-brand-600" data-copy="{{ config.secret }}">Copy</button></div>
+      <pre class="code-view mt-3 !text-[11px]">→ {"action":"create","session_id":"…",
+   "product_id":{{ product.pk }},"ttl_minutes":{{ config.ttl_minutes }},
+   "buyer_ref":"a1b2…"}
+← {"url":"https://demo-123.example.com",
+   "username":"demo","password":"…",
+   "reference":"inst-123"}
+
+→ {"action":"destroy","session_id":"…",
+   "reference":"inst-123"}</pre>
+      <p class="mt-2 text-xs text-muted">Also self-destroy instances after ttl_minutes in case a destroy call is missed.</p></div>
+    <div class="card card-pad text-sm"><h2 class="font-semibold">Recent sandboxes</h2><p class="text-xs text-muted">{{ config.launches }} launches total</p>
+      <ul class="mt-2 space-y-1 text-xs">{% for s in recent %}<li class="flex justify-between gap-2"><span>{{ s.created_at|date:"M j H:i" }}</span>{% status_badge s.status s.get_status_display %}</li>{% if s.error %}<li class="text-rose-500">{{ s.error }}</li>{% endif %}{% empty %}<li class="text-muted">None yet.</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

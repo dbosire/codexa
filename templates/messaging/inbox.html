@@ -1,0 +1,14 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Messages | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Messages</h1>
+<div class="card mt-6 divide-y divide-line">
+{% for p in participants %}{% with c=p.conversation unread=p.unread_count %}
+<a href="{% url 'messaging:conversation' c.pk %}" class="flex items-center gap-4 p-4 hover:bg-raised/50">
+  <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-accent text-sm font-semibold text-white">{{ c.subject|first|upper }}</span>
+  <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><span class="truncate {% if unread %}font-semibold{% else %}font-medium{% endif %}">{{ c.subject }}</span>{% if unread %}<span class="rounded-full bg-brand px-1.5 text-[10px] text-white">{{ unread }}</span>{% endif %}</div><p class="truncate text-xs text-muted">{% if c.product %}{{ c.product.title }} · {% endif %}{{ c.messages.last.body|truncatechars:80 }}</p></div>
+  <span class="shrink-0 text-xs text-muted">{{ c.last_message_at|timesince }}</span>
+</a>
+{% endwith %}{% empty %}<div class="p-10 text-center text-sm text-muted">No conversations yet. Message an author from any item or store page.</div>{% endfor %}
+</div>
+{% endblock %}

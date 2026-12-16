@@ -1,0 +1,15 @@
+{% with p=request.path %}
+<a href="{% url 'dashboard:vendor_home' %}" class="side-link {% if p == '/vendor/' %}active{% endif %}">Overview</a>
+<a href="{% url 'dashboard:vendor_products' %}" class="side-link {% if '/vendor/products' in p %}active{% endif %}">Products</a>
+<a href="{% url 'dashboard:vendor_sales' %}" class="side-link {% if '/vendor/sales' in p %}active{% endif %}">Sales</a>
+<a href="{% url 'dashboard:vendor_earnings' %}" class="side-link {% if '/vendor/earnings' in p %}active{% endif %}">Earnings & payouts</a>
+<a href="{% url 'dashboard:vendor_statement' %}" class="side-link {% if 'statement' in p %}active{% endif %}">Statements</a>
+<a href="{% url 'dashboard:vendor_analytics' %}" class="side-link {% if 'analytics' in p %}active{% endif %}">Analytics</a>
+<a href="{% url 'dashboard:vendor_reviews' %}" class="side-link {% if '/vendor/reviews' in p %}active{% endif %}">Reviews</a>
+<a href="{% url 'support:tickets' %}" class="side-link">Support requests</a>
+<a href="{% url 'dashboard:vendor_bundles' %}" class="side-link {% if 'bundles' in p %}active{% endif %}">Bundles</a>
+<a href="{% url 'dashboard:vendor_coupons' %}" class="side-link {% if 'coupons' in p %}active{% endif %}">Coupons</a>
+<a href="{% url 'dashboard:vendor_storefront' %}" class="side-link {% if 'storefront' in p %}active{% endif %}">Storefront & verification</a>
+<a href="{% url 'accounts:api_keys' %}" class="side-link">API keys</a>
+<a href="{% url 'dashboard:home' %}" class="side-link">→ Buyer account</a>
+{% endwith %}

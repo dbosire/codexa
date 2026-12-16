@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% load codexa humanize i18n %}
+{% block title %}{{ product.seo_title|default:product.title }} by {{ vendor.store_name }} | Codexa{% endblock %}
+{% block meta_description %}{{ product.seo_description|default:product.short_description }}{% endblock %}
+{% block og_title %}{{ product.title }}{% endblock %}
+{% block og_description %}{{ product.short_description }}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_image %}{% if product.thumbnail %}<meta property="og:image" content="{{ SITE_URL }}{{ product.thumbnail.url }}">{% endif %}{% endblock %}
+{% block head %}
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Product","name":"{{ product.title|escapejs }}","description":"{{ product.short_description|escapejs }}","sku":"CDX-{{ product.pk }}",{% if product.thumbnail %}"image":"{{ SITE_URL }}{{ product.thumbnail.url }}",{% endif %}"brand":{"@type":"Brand","name":"{{ vendor.store_name|escapejs }}"},"category":"{{ product.primary_category.name|escapejs }}",
+ "offers":{"@type":"Offer","priceCurrency":"USD","price":"{{ product.current_price }}","availability":"https://schema.org/{% if product.is_purchasable %}InStock{% else %}OutOfStock{% endif %}","url":"{{ SITE_URL }}{{ product.get_absolute_url }}"}{% if product.rating_count %},
+ "aggregateRating":{"@type":"AggregateRating","ratingValue":"{{ product.rating_avg }}","reviewCount":"{{ product.rating_count }}"}{% endif %}}
+</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{% for c in breadcrumbs %}{"@type":"ListItem","position":{{ forloop.counter }},"name":"{{ c.name|escapejs }}","item":"{{ SITE_URL }}{{ c.get_absolute_url }}"}{% if not forloop.last %},{% endif %}{% endfor %}]}</script>
+{% endblock %}
+{% block content %}
+{% if product.status != "published" %}<div class="border-b border-amber-500/30 bg-amber-500/10 py-2 text-center text-sm text-amber-700 dark:text-amber-300">Preview - this item is <b>{{ product.get_status_display|lower }}</b> and not visible to buyers.</div>{% endif %}
+
+<div class="mx-auto w-full px-4 pt-8 sm:px-6 lg:px-10 2xl:px-16">
+  <nav class="flex flex-wrap items-center gap-1 text-sm text-muted" aria-label="Breadcrumb"><a href="/" class="hover:text-ink">Home</a>{% for c in breadcrumbs %}<span>/</span><a href="{{ c.get_absolute_url }}" class="hover:text-ink">{{ c.name }}</a>{% endfor %}</nav>
+  <div class="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="max-w-3xl">
+      <div class="mb-2 flex flex-wrap gap-2">{% if product.kind == "api" %}<span class="chip chip-active">Hosted API</span>{% endif %}{% if code_report and code_report.grade %}<a href="#quality" class="chip {% if code_report.grade in 'AB' %}!border-emerald-500/40 !text-emerald-600 dark:!text-emerald-400{% endif %}">Code quality {{ code_report.grade }}</a>{% endif %}{% if sandbox %}<span class="chip">Live sandbox demo</span>{% endif %}{% if loc.translated %}<span class="chip">{% if loc.machine %}Machine-translated{% else %}Translated{% endif %} · <a class="underline" href="?lang=en" onclick="document.getElementById('lang-en').submit();return false;">original</a></span>{% endif %}</div>
+      <h1 class="max-w-4xl font-display text-3xl font-semibold leading-[1.08] sm:text-[2.6rem]">{{ loc.title }}</h1>
+      <p class="mt-2 text-lg text-muted">{{ loc.short_description }}</p>
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <a href="{{ vendor.get_absolute_url }}" class="flex items-center gap-2 font-medium">{% if vendor.logo %}<img src="{{ vendor.logo.url }}" class="h-6 w-6 rounded-md object-cover" alt="">{% else %}<span class="grid h-6 w-6 place-items-center rounded-md bg-raised text-xs font-bold">{{ vendor.store_name|first }}</span>{% endif %}{{ vendor.store_name }}{% if vendor.is_verified %}<svg class="h-4 w-4 text-accent" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 1.9l2 1.5 2.5-.2.8 2.4 2.1 1.4-.8 2.4.8 2.4-2.1 1.4-.8 2.4-2.5-.2-2 1.5-2-1.5-2.5.2-.8-2.4L2.6 12l.8-2.4-.8-2.4 2.1-1.4.8-2.4 2.5.2zM13.7 8.3a.8.8 0 00-1.1-1.1L9 10.8 7.4 9.2a.8.8 0 00-1.1 1.1l2.1 2.1a.8.8 0 001.1 0z"/></svg>{% endif %}</a>
+        {% if reputation %}{% include "partials/reputation_badge.html" with rep=reputation %}{% endif %}
+        {% if product.rating_count %}<a href="#reviews" class="flex items-center gap-1.5">{% stars product.rating_avg %}<span class="font-medium">{{ product.rating_avg|floatformat:1 }}</span><span class="text-muted">({{ product.rating_count }} review{{ product.rating_count|pluralize }})</span></a>{% endif %}
+        <span class="text-muted"><b class="text-ink">{{ product.sales_count }}</b> sales</span>
+        {% if version %}<span class="text-muted">v{{ version.version }}</span>{% endif %}
+        <span class="text-muted">Updated {{ product.last_updated_at|default:product.updated_at|date:"M j, Y" }}</span>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {% if sandbox %}<form method="post" action="{% url 'sandboxes:launch' product.slug %}">{% csrf_token %}<button class="btn-ghost" title="A private copy just for you, for {{ sandbox.ttl_minutes }} minutes"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Try it in a sandbox</button></form>{% endif %}
+      {% if product.demo_url %}<a href="{% url 'catalog:preview' product.slug %}" target="_blank" rel="noopener" class="btn-ghost"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Live preview</a>{% endif %}
+      <form method="post" action="{% url 'catalog:wishlist_toggle' product.slug %}" data-wishlist>{% csrf_token %}<button class="btn-ghost {% if in_wishlist %}text-rose-500{% endif %}" aria-pressed="{{ in_wishlist|yesno:'true,false' }}" aria-label="Save to wishlist"><svg class="h-4 w-4" fill="{% if in_wishlist %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="1.6" viewBox="0 0 20 20"><path d="M10 17.5l-1.2-1.1C4.4 12.5 1.5 9.9 1.5 6.7A4.2 4.2 0 015.8 2.5c1.6 0 3.2.8 4.2 2 1-1.2 2.6-2 4.2-2a4.2 4.2 0 014.3 4.2c0 3.2-2.9 5.8-7.3 9.7z"/></svg></button></form>
+    </div>
+  </div>
+</div>
+
+<div class="mx-auto mt-8 grid w-full gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_380px] lg:px-10 2xl:px-16">
+  <div class="min-w-0">
+    <div class="card overflow-hidden" data-gallery>
+      <div class="aspect-[16/10] bg-raised">
+        {% with first=media.0 %}
+        <img data-gallery-main src="{% if product.preview_image %}{{ product.preview_image.url }}{% elif first.image %}{{ first.image.url }}{% elif product.thumbnail %}{{ product.thumbnail.url }}{% endif %}" alt="{{ product.title }} preview" class="h-full w-full object-cover {% if not product.preview_image and not first.image and not product.thumbnail %}hidden{% endif %}">
+        {% endwith %}
+      </div>
+      {% if media %}
+      <div class="flex gap-2 overflow-x-auto border-t border-line p-3 scrollbar-none">
+        {% if product.preview_image %}<button data-gallery-thumb data-src="{{ product.preview_image.url }}" class="h-16 w-24 shrink-0 overflow-hidden rounded-lg ring-2 ring-brand"><img src="{{ product.preview_image.url }}" class="h-full w-full object-cover" alt=""></button>{% endif %}
+        {% for m in media %}{% if m.image %}<button data-gallery-thumb data-src="{{ m.image.url }}" class="h-16 w-24 shrink-0 overflow-hidden rounded-lg" title="{{ m.caption }}"><img src="{{ m.image.url }}" class="h-full w-full object-cover" alt="{{ m.caption }}" loading="lazy"></button>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {# Preview actions: live demo + full-screen screenshots (+ promo video) #}
+    {% if product.kind != "api" %}
+    <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+      {% if product.demo_url %}
+      <a href="{% url 'catalog:preview' product.slug %}" target="_blank" rel="noopener" class="btn-primary !rounded-full !px-6">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Live preview</a>
+      {% else %}
+      <span class="btn-ghost !cursor-not-allowed !rounded-full !px-6 opacity-50" title="The author hasn't added a live demo for this item" aria-disabled="true">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Live preview</span>
+      {% endif %}
+      {% if media or product.preview_image %}
+      <button type="button" class="btn-ghost !rounded-full !px-6" data-shots-open>
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>Screenshots <span class="text-muted tabular">{{ screenshot_count }}</span></button>
+      {% endif %}
+      {% if product.video_url %}
+      <a href="{{ product.video_url }}" target="_blank" rel="noopener" class="btn-ghost !rounded-full !px-6"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>Watch video</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if media or product.preview_image %}
+    <dialog class="shots" data-shots aria-label="{{ product.title }} screenshots">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 text-sm text-white/80 sm:px-6">
+          <p class="min-w-0 truncate"><span class="font-medium text-white">{{ product.title }}</span> <span class="ml-2 tabular text-white/50" data-shots-count></span></p>
+          <div class="flex items-center gap-2">
+            {% if product.demo_url %}<a href="{% url 'catalog:preview' product.slug %}" target="_blank" rel="noopener" class="hidden rounded-full bg-white px-4 py-1.5 text-xs font-medium text-[#0E0E12] sm:inline-flex">Live preview</a>{% endif %}
+            <button type="button" class="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" data-shots-close aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div class="relative flex min-h-0 flex-1 items-center justify-center px-12 sm:px-20">
+          <button type="button" class="shots-nav left-2 sm:left-5" data-shots-prev aria-label="Previous screenshot">‹</button>
+          <figure class="flex max-h-full min-h-0 flex-col items-center">
+            <img data-shots-img src="" alt="" class="max-h-[72vh] max-w-full rounded-xl object-contain shadow-2xl">
+            <figcaption data-shots-caption class="mt-3 text-center text-sm text-white/60"></figcaption>
+          </figure>
+          <button type="button" class="shots-nav right-2 sm:right-5" data-shots-next aria-label="Next screenshot">›</button>
+        </div>
+        <div class="flex justify-center gap-2 overflow-x-auto px-4 py-4 scrollbar-none" data-shots-strip>
+          {% if product.preview_image %}<button type="button" class="shots-thumb" data-shot data-src="{{ product.preview_image.url }}" data-caption=""><img src="{{ product.preview_image.url }}" alt=""></button>{% endif %}
+          {% for m in media %}{% if m.image %}<button type="button" class="shots-thumb" data-shot data-src="{{ m.image.url }}" data-caption="{{ m.caption }}"><img src="{{ m.image.url }}" alt="{{ m.caption }}" loading="lazy"></button>{% endif %}{% endfor %}
+        </div>
+      </div>
+    </dialog>
+    {% endif %}
+    {% for m in media %}{% if m.kind == "audio" and m.file %}<audio controls class="mt-3 w-full" src="{{ m.file.url }}"></audio>{% elif m.kind == "video" and m.file %}<video controls class="mt-3 w-full rounded-2xl" src="{{ m.file.url }}"></video>{% endif %}{% endfor %}
+
+    <div class="mt-10" data-tabs>
+      <div class="sticky top-16 z-10 -mx-4 flex gap-1 overflow-x-auto border-b border-line bg-canvas/90 px-4 backdrop-blur scrollbar-none sm:mx-0 sm:px-0">
+        <button data-tab="overview" class="tab-btn tab-active">Overview</button>
+        <button data-tab="reviews" class="tab-btn">Reviews <span class="text-muted">{{ product.rating_count }}</span></button>
+        <button data-tab="comments" class="tab-btn">Comments <span class="text-muted">{{ comments|length }}</span></button>
+        <button data-tab="changelog" class="tab-btn">Changelog</button>
+        {% if version.generated_docs %}<button data-tab="docs" class="tab-btn">Documentation</button>{% endif %}
+        {% if code_report %}<button data-tab="quality" class="tab-btn">Quality</button>{% endif %}
+        <button data-tab="support" class="tab-btn">Support</button>
+      </div>
+
+      <div data-panel="overview" class="pt-8">
+        {% if product.is_system_like and product.modules %}
+        <section class="mb-10">
+          <h2 class="section-title">System overview</h2>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="kpi"><div class="kpi-label">Modules</div><div class="kpi-value">{{ product.module_list|length }}</div></div>
+            <div class="kpi"><div class="kpi-label">User roles</div><div class="kpi-value">{{ product.role_list|length|default:"-" }}</div></div>
+            <div class="kpi"><div class="kpi-label">Deployment</div><div class="mt-1 text-sm font-semibold">{{ product.get_deployment_display|default:"-" }}</div></div>
+            <div class="kpi"><div class="kpi-label">Built with</div><div class="mt-1 truncate text-sm font-semibold">{{ product.frameworks|default:product.languages|default:"-" }}</div></div>
+          </div>
+          <h3 class="mt-8 font-semibold">Modules included</h3>
+          <div class="mt-3 grid gap-3 md:grid-cols-2">{% for name, detail in product.module_list %}
+            <div class="flex gap-3 rounded-xl border border-line bg-surface p-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-sm font-semibold text-brand-600 dark:text-brand-400">{{ forloop.counter }}</span><div><p class="text-sm font-semibold">{{ name }}</p>{% if detail %}<p class="text-xs text-muted">{{ detail }}</p>{% endif %}</div></div>{% endfor %}</div>
+          {% if product.role_list %}<h3 class="mt-8 font-semibold">User roles</h3><div class="mt-3 flex flex-wrap gap-2">{% for r in product.role_list %}<span class="chip !px-3 !py-1">👤 {{ r }}</span>{% endfor %}</div>{% endif %}
+          <h3 class="mt-8 font-semibold">What you get</h3>
+          <ul class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            <li class="flex gap-2">{% if product.includes_source_code %}<span class="text-emerald-500">✓</span> Full source code{% else %}<span class="text-muted">✗</span> Source code not included{% endif %}</li>
+            <li class="flex gap-2">{% if product.includes_admin_panel %}<span class="text-emerald-500">✓</span>{% else %}<span class="text-muted">✗</span>{% endif %} Admin panel</li>
+            <li class="flex gap-2">{% if product.includes_mobile_app %}<span class="text-emerald-500">✓</span>{% else %}<span class="text-muted">✗</span>{% endif %} Mobile app</li>
+            <li class="flex gap-2">{% if product.white_label %}<span class="text-emerald-500">✓</span>{% else %}<span class="text-muted">✗</span>{% endif %} White-label (rebrand as your own)</li>
+            <li class="flex gap-2">{% if product.multi_tenant %}<span class="text-emerald-500">✓</span>{% else %}<span class="text-muted">✗</span>{% endif %} Multi-organisation (one install, many clients)</li>
+            <li class="flex gap-2">{% if product.customization_available %}<span class="text-emerald-500">✓</span>{% else %}<span class="text-muted">✗</span>{% endif %} Custom development available</li>
+          </ul>
+        </section>
+        {% endif %}
+        {% if product.feature_list %}
+        <h2 class="section-title">Key features</h2>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2">{% for f in product.feature_list %}<li class="flex gap-3 rounded-xl border border-line bg-surface p-3 text-sm"><svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>{{ f }}</li>{% endfor %}</ul>
+        {% endif %}
+        <div class="prose-cdx mt-8">{{ loc.description|safe }}</div>
+        {% if product.kind == "api" %}
+        <h2 class="section-title mt-10">API access</h2>
+        <div class="card card-pad mt-3 text-sm">
+          <p>After purchase, your licence key is your API key. Send it to the author's API as documented; usage is metered per calendar month by Codexa.</p>
+          <dl class="mt-3 space-y-1">{% if product.api_base_url %}<div class="flex gap-2"><dt class="text-muted">Base URL</dt><dd class="font-mono">{{ product.api_base_url }}</dd></div>{% endif %}{% if product.openapi_url %}<div class="flex gap-2"><dt class="text-muted">Spec</dt><dd><a class="text-brand-600 underline" href="{{ product.openapi_url }}" target="_blank" rel="noopener">OpenAPI / Swagger ↗</a></dd></div>{% endif %}</dl>
+        </div>
+        {% endif %}
+        {% if product.requirement_list %}<h2 class="section-title mt-10">Requirements</h2><ul class="mt-3 list-disc space-y-1 pl-5 text-sm">{% for r in product.requirement_list %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+        {% if product.installation_instructions %}<h2 class="section-title mt-10">Installation</h2><div class="prose-cdx mt-3"><pre><code>{{ product.installation_instructions }}</code></pre></div>{% endif %}
+        {% if product.documentation_url %}<a href="{{ product.documentation_url }}" target="_blank" rel="noopener" class="btn-ghost mt-4">Read the documentation ↗</a>{% endif %}
+      </div>
+
+      <div data-panel="reviews" class="hidden pt-8" id="reviews">
+        <div class="grid gap-6 sm:grid-cols-[220px_1fr]">
+          <div class="card card-pad text-center">
+            <div class="font-display text-5xl font-semibold">{{ product.rating_avg|floatformat:1 }}</div>
+            <div class="mt-2 flex justify-center">{% stars product.rating_avg "h-5 w-5" %}</div>
+            <p class="mt-2 text-xs text-muted">{{ product.rating_count }} verified review{{ product.rating_count|pluralize }}</p>
+            <div class="mt-4 space-y-1.5">{% for star, n in rating_breakdown.items %}<div class="flex items-center gap-2 text-xs"><span class="w-3">{{ star }}</span><div class="h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><div class="h-full rounded-full bg-amber-400" style="width: {% widthratio n product.rating_count|default:1 100 %}%"></div></div><span class="w-6 text-right text-muted">{{ n }}</span></div>{% endfor %}</div>
+          </div>
+          <div class="space-y-4">
+            {% if can_review_item %}
+            <form method="post" action="{% url 'reviews:submit' can_review_item %}" class="card card-pad space-y-3">{% csrf_token %}
+              <h3 class="font-semibold">Rate this item</h3>
+              <div class="flex flex-wrap gap-2">{% for i in "54321" %}<label class="chip cursor-pointer has-[:checked]:border-brand has-[:checked]:bg-brand/10 has-[:checked]:text-brand-600"><input type="radio" name="rating" value="{{ i }}" class="sr-only" required>{{ i }} ★</label>{% endfor %}</div>
+              <select name="rating_reason" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"><option value="">Main reason (optional)</option><option value="code">Code quality</option><option value="design">Design quality</option><option value="support">Customer support</option><option value="docs">Documentation</option><option value="features">Feature availability</option><option value="customization">Customizability</option><option value="bugs">Bugs</option></select>
+              <input name="title" placeholder="Headline" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+              <textarea name="body" rows="3" required placeholder="What did you build with it? What worked well?" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"></textarea>
+              <button class="btn-primary">Submit review</button>
+            </form>
+            {% endif %}
+            {% for r in reviews %}
+            <article class="card card-pad">
+              <div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2">{% stars r.rating %}<span class="text-sm font-semibold">{{ r.title }}</span></div><span class="text-xs text-muted">{{ r.created_at|date:"M j, Y" }}</span></div>
+              <p class="mt-1 text-xs text-muted">{{ r.user }} · <span class="text-emerald-600 dark:text-emerald-400">Verified purchase</span>{% if r.rating_reason %} · for {{ r.get_rating_reason_display|lower }}{% endif %}</p>
+              <p class="mt-3 text-sm leading-relaxed">{{ r.body|linebreaksbr }}</p>
+              {% if r.reply %}<div class="mt-4 rounded-xl border-l-2 border-brand bg-raised/60 p-3 text-sm"><b>{{ vendor.store_name }}</b> replied:<p class="mt-1">{{ r.reply.body|linebreaksbr }}</p></div>
+              {% elif is_owner %}<form method="post" action="{% url 'reviews:reply' r.pk %}" class="mt-3 flex gap-2">{% csrf_token %}<input name="body" placeholder="Reply as author…" class="flex-1 rounded-xl border border-line bg-surface px-3 py-2 text-sm"><button class="btn-ghost">Reply</button></form>{% endif %}
+              {% if user.is_authenticated and user != r.user %}<div class="mt-3 flex items-center gap-3 text-xs text-muted"><span>Helpful?</span>
+                <form method="post" action="{% url 'reviews:vote' r.pk %}">{% csrf_token %}<input type="hidden" name="helpful" value="1"><button class="hover:text-ink">👍 {{ r.helpful_count }}</button></form>
+                <form method="post" action="{% url 'reviews:vote' r.pk %}">{% csrf_token %}<input type="hidden" name="helpful" value="0"><button class="hover:text-ink">👎 {{ r.unhelpful_count }}</button></form>
+                <form method="post" action="{% url 'reviews:report' r.pk %}" class="ml-auto">{% csrf_token %}<button class="hover:text-rose-500">Report</button></form></div>{% endif %}
+            </article>
+            {% empty %}<p class="text-sm text-muted">No reviews yet. Buyers can review after purchase.</p>{% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div data-panel="comments" class="hidden pt-8" id="comments">
+        {% if user.is_authenticated %}
+        <form method="post" action="{% url 'catalog:comment' product.slug %}" class="card card-pad">{% csrf_token %}<textarea name="body" rows="3" placeholder="Ask the author a pre-sale question…" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" required></textarea><div class="mt-3 flex justify-end"><button class="btn-primary">Post comment</button></div></form>
+        {% else %}<p class="text-sm text-muted"><a class="text-brand-600 underline" href="{% url 'account_login' %}?next={{ request.path }}%23comments">Sign in</a> to ask a question.</p>{% endif %}
+        <div class="mt-6 space-y-4">
+          {% for c in comments %}
+          <div class="card card-pad">
+            <div class="flex items-center gap-2 text-sm"><b>{{ c.user }}</b>{% if c.is_author_reply %}<span class="chip-active chip !py-0">Author</span>{% endif %}<span class="text-xs text-muted">{{ c.created_at|timesince }} ago</span></div>
+            <p class="mt-2 text-sm">{{ c.body|linebreaksbr }}</p>
+            {% for r in c.replies.all %}<div class="ml-4 mt-3 border-l-2 {% if r.is_author_reply %}border-brand{% else %}border-line{% endif %} pl-3"><div class="flex items-center gap-2 text-sm"><b>{{ r.user }}</b>{% if r.is_author_reply %}<span class="chip chip-active !py-0">Author</span>{% endif %}</div><p class="mt-1 text-sm">{{ r.body|linebreaksbr }}</p></div>{% endfor %}
+            {% if user.is_authenticated %}<form method="post" action="{% url 'catalog:comment' product.slug %}" class="mt-3 flex gap-2">{% csrf_token %}<input type="hidden" name="parent" value="{{ c.pk }}"><input name="body" placeholder="Reply…" class="flex-1 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm"><button class="btn-ghost !py-1.5">Reply</button></form>{% endif %}
+          </div>
+          {% empty %}<p class="text-sm text-muted">No comments yet.</p>{% endfor %}
+        </div>
+      </div>
+
+      <div data-panel="changelog" class="hidden pt-8">
+        <ol class="relative space-y-6 border-l border-line pl-6">
+          {% for v in versions %}
+          <li><span class="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full {% if v.release_type == 'security' %}bg-rose-500{% else %}bg-brand{% endif %}"></span>
+            <div class="flex flex-wrap items-center gap-2"><span class="font-mono font-semibold">v{{ v.version }}</span>{% status_badge v.release_type v.get_release_type_display %}<span class="text-xs text-muted">{{ v.released_at|default:v.created_at|date:"M j, Y" }}</span></div>
+            {% if v.release_notes %}<pre class="mt-2 whitespace-pre-wrap font-sans text-sm text-muted">{{ v.release_notes }}</pre>{% endif %}
+          </li>
+          {% empty %}<li class="text-sm text-muted">No releases yet.</li>{% endfor %}
+        </ol>
+      </div>
+
+      {% if version.generated_docs %}
+      <div data-panel="docs" class="hidden pt-8" id="docs">
+        <p class="mb-4 text-xs text-muted">Generated from the v{{ version.version }} package{% if version.generated_docs_by_ai %} with AI{% endif %} and published by the author. Always check the README shipped with the item.</p>
+        <div class="prose-cdx">{{ version.generated_docs|markdown_lite }}</div>
+      </div>
+      {% endif %}
+      {% if code_report %}
+      <div data-panel="quality" class="hidden pt-8" id="quality">
+        <div class="grid gap-4 sm:grid-cols-[160px_1fr]">
+          <div class="card card-pad text-center"><div class="font-display text-5xl font-semibold {% if code_report.grade in 'AB' %}text-emerald-500{% elif code_report.grade == 'C' %}text-amber-500{% else %}text-rose-500{% endif %}">{{ code_report.grade }}</div><div class="mt-1 text-sm text-muted">{{ code_report.score }}/100</div></div>
+          <div class="card card-pad text-sm"><p>{{ code_report.summary }}</p>
+            <ul class="mt-3 grid gap-1 text-xs text-muted sm:grid-cols-2">
+              <li>{% if code_report.metrics.has_readme or code_report.metrics.has_docs %}✓{% else %}✗{% endif %} Documentation included</li>
+              <li>{% if code_report.metrics.has_tests %}✓{% else %}✗{% endif %} Automated tests</li>
+              <li>{% if code_report.metrics.has_license %}✓{% else %}✗{% endif %} Licence file</li>
+              <li>{% if code_report.metrics.has_lockfile %}✓{% else %}–{% endif %} Locked dependencies</li>
+              <li>{{ code_report.dependencies|length }} dependencies · {{ code_report.vulnerabilities|length }} known advisories</li>
+              <li>{{ code_report.metrics.lines_of_code|default:0 }} lines of code</li>
+            </ul></div>
+        </div>
+        <p class="mt-3 text-xs text-muted">Automated checks for secrets, injection risks, unsafe configuration, dependency advisories (OSV.dev) and project hygiene. Detailed findings are shared privately with the author and Codexa reviewers.</p>
+      </div>
+      {% endif %}
+      <div data-panel="support" class="hidden pt-8">
+        <div class="card card-pad text-sm">
+          {% if product.support_months %}<p><b>Item support included for {{ product.support_months }} months</b> from purchase - answering questions, help with reported bugs and issues, and included third-party asset help.</p>
+          {% if product.offers_support_extension %}<p class="mt-2">Extend to <b>{{ product.support_months|add:product.support_extension_months }} months</b> at checkout{% if licence_rows.0.support %} for {% price licence_rows.0.support %}{% endif %}, or renew {{ product.support_extension_months }} months at a time from your Downloads page whenever support runs out.</p>{% endif %}
+          <p class="mt-2 text-muted">Bug reports are always accepted. Questions, installation help and how-to support need an active support period.</p>{% else %}<p><b>This item is not supported by the author.</b></p>{% endif %}
+          {% if product.support_terms %}<p class="mt-3 text-muted">{{ product.support_terms|linebreaksbr }}</p>{% endif %}
+          <p class="mt-3 text-muted">Customisation and installation services are not included in item support.</p>
+          <div class="mt-4 flex flex-wrap gap-2">{% if owned_licences %}<a class="btn-primary" href="{% url 'support:ticket_create' %}?licence={{ owned_licences.0.pk }}">Open a support ticket</a>{% endif %}{% if user.is_authenticated and not is_owner %}<a class="btn-ghost" href="{% url 'messaging:contact' vendor.slug %}?product={{ product.pk }}">Message the author</a>{% endif %}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="space-y-5 lg:sticky lg:top-24 lg:self-start">
+    <div class="card card-pad shadow-card" data-licence-picker>
+      {% if owned_licences %}<div class="mb-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">You own this item ({{ owned_licences.0.licence_type }}). <a href="{% url 'dashboard:downloads' %}" class="font-semibold underline">Download</a></div>{% endif %}
+      {% if product.is_free %}
+        <div class="font-display text-3xl font-semibold">Free</div>
+        <form method="post" action="{% url 'orders:add' product.slug %}" class="mt-4">{% csrf_token %}<input type="hidden" name="buy_now" value="1"><button class="btn-primary w-full" {% if not product.is_purchasable %}disabled{% endif %}>Get it free</button></form>
+      {% else %}
+      <form method="post" action="{% url 'orders:add' product.slug %}">{% csrf_token %}
+        <fieldset class="space-y-2"><legend class="mb-2 text-sm font-semibold">{% if product.kind == "api" %}{% trans "Choose a plan" %}{% else %}{% trans "Choose a licence" %}{% endif %}</legend>
+          {% for row in licence_rows %}
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 transition has-[:checked]:border-ink has-[:checked]:bg-raised/60 has-[:checked]:shadow-[0_0_0_3px_rgb(var(--accent)/.10)]">
+            <input type="radio" name="licence_type" value="{{ row.lt.pk }}" data-price="{% price row.price %}"{% if row.support is not None %} data-price-support="{% price row.with_support %}" data-support="+{% price row.support %}"{% endif %} class="mt-1 accent-[rgb(var(--ink))]" {% if forloop.first %}checked{% endif %}>
+            <span class="flex-1"><span class="flex items-center justify-between"><span class="font-medium">{{ row.lt.name }}</span><span class="font-semibold">{% price row.price %}</span></span>
+              {% if product.kind == "api" %}<span class="mt-0.5 block text-xs text-muted">{% if row.quota %}{{ row.quota|intcomma }} calls / month{% else %}Unlimited calls{% endif %}{% if row.rate %} · {{ row.rate }}/min{% endif %}</span>
+              {% else %}<span class="mt-0.5 block text-xs text-muted">{{ row.lt.summary }}</span>{% endif %}</span>
+          </label>
+          {% endfor %}
+        </fieldset>
+        {% if product.offers_support_extension and licence_rows %}
+        <label class="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-dashed border-line p-3 text-sm transition has-[:checked]:border-solid has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/5">
+          <input type="checkbox" name="extend_support" value="1" class="mt-1 accent-emerald-600" data-extend-support>
+          <span class="flex-1"><span class="flex items-center justify-between gap-2"><span class="font-medium">Extend support to {{ product.support_months|add:product.support_extension_months }} months</span><span class="font-semibold" data-support-price>+{% price licence_rows.0.support %}</span></span>
+            <span class="mt-0.5 block text-xs text-muted">Get it now and save - renewing later costs more. Includes {{ product.support_months }} months as standard.</span></span>
+        </label>
+        {% endif %}
+        <div class="mt-5 flex items-end justify-between"><span class="text-sm text-muted">Total</span><span class="font-display text-3xl font-semibold" data-licence-price>{% if licence_rows %}{% price licence_rows.0.price %}{% endif %}</span></div>
+        {% if product.on_sale %}<p class="mt-1 text-right text-xs text-rose-500">Sale{% if product.sale_ends_at %} ends {{ product.sale_ends_at|date:"M j" }}{% endif %} · was <s>{% price product.price %}</s></p>{% endif %}
+        <div class="mt-4 grid gap-2">
+          <button name="buy_now" value="1" class="btn-primary w-full" {% if not product.is_purchasable %}disabled{% endif %}>{% trans "Buy now" %}</button>
+          <button class="btn-ghost w-full" {% if not product.is_purchasable %}disabled{% endif %}>{% trans "Add to cart" %}</button>
+        </div>
+        {% if not product.is_purchasable %}<p class="mt-2 text-center text-xs text-muted">Sales are currently paused for this item.</p>{% endif %}
+      </form>
+      {% endif %}
+      <ul class="mt-5 space-y-2 border-t border-line pt-4 text-xs text-muted">
+        <li class="flex gap-2">✓ Quality checked by Codexa reviewers</li>
+        <li class="flex gap-2">✓ Future updates included</li>
+        <li class="flex gap-2">✓ {% if product.support_months %}{{ product.support_months }} months support from {{ vendor.store_name }}{% if product.offers_support_extension %}, extendable{% endif %}{% else %}Unsupported item{% endif %}</li>
+        <li class="flex gap-2">✓ Pay with M-Pesa, card or PayPal</li>
+      </ul>
+    </div>
+
+    {% if product.demo_login_list %}
+    <div class="card card-pad text-sm">
+      <h3 class="font-semibold">Live demo accounts</h3>
+      <p class="mt-1 text-xs text-muted">Log in to the {% if product.demo_url %}<a class="text-brand-600 underline" href="{% url 'catalog:preview' product.slug %}" target="_blank">live demo</a>{% else %}demo{% endif %} with any of these:</p>
+      <ul class="mt-3 space-y-1.5 font-mono text-xs">{% for l in product.demo_login_list %}<li class="rounded-lg bg-raised px-2 py-1.5 break-all">{{ l }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if product.installation_price or product.customization_available %}
+    <div class="card card-pad border-emerald-500/30 text-sm">
+      <h3 class="font-semibold">🛠️ Setup by the author</h3>
+      {% if product.installation_price %}<p class="mt-1 text-muted">Installation & configuration on your server or hosting, done for you.</p><p class="mt-2 font-display text-2xl font-semibold">{% price product.installation_price %}</p>{% endif %}
+      {% if product.customization_available %}<p class="mt-2 text-muted">Custom features and branding available on request.</p>{% endif %}
+      {% if user.is_authenticated and not is_owner %}<a href="{% url 'messaging:contact' vendor.slug %}?product={{ product.pk }}" class="btn-ghost mt-3 w-full">Request installation / quote</a>{% elif not user.is_authenticated %}<a href="{% url 'account_login' %}?next={{ request.path }}" class="btn-ghost mt-3 w-full">Sign in to request</a>{% endif %}
+    </div>
+    {% endif %}
+    {% for b in bundles %}{% with bp=b.pricing %}
+    <a href="{{ b.get_absolute_url }}" class="card card-pad block border-brand/30 bg-brand/5 hover:border-brand/60">
+      <p class="eyebrow">Bundle · save {{ b.discount_percent|floatformat:0 }}%</p>
+      <p class="mt-1 font-semibold">{{ b.title }}</p>
+      <p class="mt-1 text-xs text-muted">{{ bp.items|length }} items · {% price bp.price %} <s>{% price bp.individual_total %}</s></p>
+    </a>
+    {% endwith %}{% endfor %}
+
+    <div class="card card-pad text-sm" id="compatibility">
+      <h3 class="font-semibold">Compatibility</h3>
+      {% if compat_rows %}
+      <ul class="mt-3 space-y-1.5">{% for c in compat_rows %}<li class="flex justify-between gap-3"><span>{{ c.get_technology_display }}</span><span class="font-mono text-xs text-muted">{{ c.constraint|default:"any" }}{% if c.tested_up_to %} · tested {{ c.tested_up_to }}{% endif %}</span></li>{% endfor %}</ul>
+      {% else %}<p class="mt-2 text-xs text-muted">The author hasn't declared version support yet.</p>{% endif %}
+      <form method="get" action="#compatibility" class="mt-4 flex gap-2">
+        <select name="tech" class="w-1/2 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs" aria-label="Technology">{% for k, label in technologies %}<option value="{{ k }}" {% if compat_query.tech == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <input name="v" value="{{ compat_query.v }}" placeholder="Your version, e.g. 8.3" class="w-1/2 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs" aria-label="Your version">
+        <button class="btn-ghost !px-3 !py-1.5 text-xs">Check</button>
+      </form>
+      {% if compat_result %}<p class="mt-3 rounded-lg p-2 text-xs {% if compat_result.status == 'compatible' %}bg-emerald-500/10 text-emerald-700 dark:text-emerald-300{% elif compat_result.status == 'incompatible' %}bg-rose-500/10 text-rose-700 dark:text-rose-300{% else %}bg-amber-500/10 text-amber-700 dark:text-amber-300{% endif %}">{{ compat_result.message }}</p>{% endif %}
+      {% if stack_results and not compat_result %}<div class="mt-3 space-y-1 text-xs"><p class="text-muted">Your stack:</p>{% for s in stack_results %}<p>{% if s.status == "compatible" %}✓{% elif s.status == "incompatible" %}✗{% else %}?{% endif %} {{ s.tech }} {{ s.version }}</p>{% endfor %}</div>{% endif %}
+    </div>
+
+    <div class="card card-pad text-sm">
+      <h3 class="font-semibold">Item details</h3>
+      <dl class="mt-3 divide-y divide-line">
+        <div class="flex justify-between gap-4 py-2"><dt class="text-muted">Released</dt><dd>{{ product.published_at|date:"M j, Y"|default:"-" }}</dd></div>
+        <div class="flex justify-between gap-4 py-2"><dt class="text-muted">Last update</dt><dd>{{ product.last_updated_at|date:"M j, Y"|default:"-" }}</dd></div>
+        {% if version %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Version</dt><dd class="font-mono">{{ version.version }}</dd></div>{% endif %}
+        <div class="flex justify-between gap-4 py-2"><dt class="text-muted">Category</dt><dd><a class="text-brand-600 dark:text-brand-400" href="{{ product.primary_category.get_absolute_url }}">{{ product.primary_category.name }}</a></dd></div>
+        {% if product.item_type %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Type</dt><dd>{{ product.item_type_label }}</dd></div>{% endif %}
+        {% if product.host_platform %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Extends</dt><dd>{{ product.host_platform }}</dd></div>{% endif %}
+        {% if product.industries.exists %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Industries</dt><dd class="text-right">{% for i in product.industries.all %}<a class="text-brand-600 dark:text-brand-400" href="{{ i.get_absolute_url }}">{{ i.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+        {% if product.languages %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Languages</dt><dd class="text-right">{{ product.languages }}</dd></div>{% endif %}
+        {% if product.frameworks %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Frameworks</dt><dd class="text-right">{{ product.frameworks }}</dd></div>{% endif %}
+        {% if product.platforms %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Platforms</dt><dd class="text-right">{{ product.platforms }}</dd></div>{% endif %}
+        {% if product.compatible_with %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">Compatible with</dt><dd class="text-right">{{ product.compatible_with }}</dd></div>{% endif %}
+        {% for k, v in product.attributes.items %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">{{ k|title }}</dt><dd class="text-right">{{ v }}</dd></div>{% endfor %}
+      </dl>
+      {% if product.tags.exists %}<div class="mt-4 flex flex-wrap gap-1.5">{% for t in product.tags.all %}<a class="chip" href="{% url 'catalog:tag' t.slug %}">#{{ t.name }}</a>{% endfor %}</div>{% endif %}
+    </div>
+
+    <div class="card card-pad">
+      <a href="{{ vendor.get_absolute_url }}" class="flex items-center gap-3">{% if vendor.logo %}<img src="{{ vendor.logo.url }}" class="h-12 w-12 rounded-xl object-cover" alt="">{% else %}<span class="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-accent font-display text-lg font-semibold text-white">{{ vendor.store_name|first }}</span>{% endif %}<span><span class="block font-semibold">{{ vendor.store_name }}</span><span class="text-xs text-muted">{{ vendor.tagline|default:"Codexa author" }}</span></span></a>
+      <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs"><div class="rounded-xl bg-raised p-2"><div class="font-semibold">{{ vendor_stats.products }}</div><div class="text-muted">items</div></div><div class="rounded-xl bg-raised p-2"><div class="font-semibold">{{ vendor_stats.sales }}</div><div class="text-muted">sales</div></div><div class="rounded-xl bg-raised p-2"><div class="font-semibold">{{ vendor_stats.rating|default:"-" }}</div><div class="text-muted">rating</div></div></div>
+      <a href="{% url 'catalog:report' product.slug %}" class="mt-4 block text-center text-xs text-muted hover:text-rose-500">Report copyright infringement</a>
+    </div>
+  </aside>
+</div>
+
+{% if also_bought %}
+<section class="mx-auto w-full px-4 pt-16 sm:px-6 lg:px-10 2xl:px-16"><h2 class="section-title">Customers also bought</h2><div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{% for p in also_bought|slice:":4" %}{% include "partials/product_card.html" %}{% endfor %}</div></section>
+{% endif %}
+{% if related %}
+<section class="mx-auto w-full px-4 pt-16 sm:px-6 lg:px-10 2xl:px-16"><h2 class="section-title">Related items</h2><div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{% for p in related|slice:":4" %}{% include "partials/product_card.html" %}{% endfor %}</div></section>
+{% endif %}
+{% endblock %}

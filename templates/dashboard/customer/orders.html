@@ -1,0 +1,11 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Orders | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Orders & invoices</h1>
+<div class="card mt-6 overflow-x-auto"><table class="tbl"><thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Status</th><th class="text-right">Total</th><th></th></tr></thead><tbody>
+{% for o in page.object_list %}<tr><td><a class="font-mono text-xs font-medium hover:text-brand-600" href="{{ o.get_absolute_url }}">{{ o.number }}</a></td><td>{{ o.created_at|date:"M j, Y" }}</td><td class="max-w-xs truncate">{% for i in o.items.all %}{{ i.product_title }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{% status_badge o.status o.get_status_display %}</td><td class="text-right">{% money o.total %}</td><td class="text-right">{% if o.is_paid %}<a class="text-xs text-brand-600" target="_blank" href="{% url 'orders:invoice' o.number %}">Invoice</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="py-10 text-center text-muted">No orders yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "partials/pagination.html" %}
+{% endblock %}

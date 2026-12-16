@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% load codexa static i18n %}
+{% block content %}
+<section class="grain relative overflow-hidden border-b border-line">
+  <div class="hero-glow absolute inset-0"></div>
+  <div class="grid-bg absolute inset-0"></div>
+  <div class="relative mx-auto grid w-full gap-12 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:grid-cols-12 lg:pb-24 lg:pt-10 lg:px-10 2xl:px-16">
+    <div class="lg:col-span-7">
+      <a href="{% url 'catalog:browse' %}?sort=newest" class="group inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3 text-xs text-muted shadow-[0_1px_2px_rgb(var(--shadow)/.04)] backdrop-blur transition hover:border-ink/25"><span class="rounded-full bg-ink px-2 py-0.5 font-medium text-canvas">New</span><span><span class="font-medium text-ink tabular">{{ stats.products }}</span> items from <span class="font-medium text-ink tabular">{{ stats.vendors }}</span> independent creators</span><span class="transition group-hover:translate-x-0.5">→</span></a>
+      <h1 class="mt-7 max-w-3xl font-display text-[2.6rem] font-semibold leading-[1.02] sm:text-6xl xl:text-[4.6rem]">{% trans "Thousands of code, scripts & plugins" %} <span class="serif font-normal text-ink/80">{% trans "for every website build." %}</span></h1>
+      <p class="mt-6 max-w-2xl text-[17px] leading-relaxed text-muted">{% trans "Choose from e-commerce plugins, mobile app templates, complete business systems, PHP, Laravel, Bootstrap and more - for any budget, built by the world's best independent developers and reviewed before they go live." %}</p>
+      <form action="{% url 'ai:smart_search' %}" class="mt-9 flex max-w-xl gap-2 rounded-2xl border border-line bg-surface p-1.5 shadow-float transition focus-within:border-ink/30">
+        <span class="grid place-items-center pl-3 text-[rgb(var(--accent))]" aria-hidden="true">✦</span>
+        <input name="q" placeholder="{% trans 'Describe it: “Laravel school system with M-Pesa under $60”' %}" class="h-11 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none" aria-label="{% trans 'Search' %}">
+        <button class="btn-primary">{% trans "Search" %}</button>
+      </form>
+      {% if popular_searches %}<div class="mt-4 flex max-w-2xl flex-wrap items-center gap-2 text-sm"><span class="text-xs text-muted">Popular</span>{% for s in popular_searches %}<a class="chip" href="{% url 'catalog:browse' %}?q={{ s.term|urlencode }}">{{ s.term }}</a>{% endfor %}</div>{% endif %}
+      <dl class="mt-12 grid max-w-xl grid-cols-3 divide-x divide-line border-y border-line text-sm">
+        <div class="py-4 pr-4"><dt class="text-xs text-muted">Human-reviewed</dt><dd class="mt-1 font-display text-lg font-semibold tracking-tight">Every item</dd></div>
+        <div class="px-4 py-4"><dt class="text-xs text-muted">Pay with</dt><dd class="mt-1 font-display text-lg font-semibold tracking-tight">M-Pesa & cards</dd></div>
+        <div class="py-4 pl-4"><dt class="text-xs text-muted">Updates</dt><dd class="mt-1 font-display text-lg font-semibold tracking-tight">Lifetime</dd></div>
+      </dl>
+    </div>
+    <div class="relative min-w-0 lg:col-span-5">
+      <section class="offer relative lg:border-l lg:border-line/70 lg:pl-10" data-offer aria-roledescription="carousel" aria-label="{% trans 'What we offer' %}">
+        <div class="flex items-center gap-3">
+          <p class="eyebrow">{% trans "What we offer" %}</p>
+          <span class="font-mono text-xs text-muted"><span data-offer-index>1</span> / {{ offer_slides|length }}</span>
+          <button type="button" class="ml-auto rounded-md px-1.5 text-xs text-muted hover:text-ink" data-offer-toggle aria-label="{% trans 'Pause' %}">❚❚</button></div>
+
+        <div class="offer-stage relative mt-4">
+          {% for s in offer_slides %}
+          <article class="offer-slide {% if forloop.first %}is-active{% endif %}" data-offer-slide id="offer-{{ s.key }}" role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} / {{ offer_slides|length }}: {{ s.title }}" {% if not forloop.first %}aria-hidden="true"{% endif %}>
+            <div class="flex items-start gap-3">
+              <span class="cat-icon !h-12 !w-12 !rounded-2xl !text-lg !bg-surface shadow-[0_1px_2px_rgb(var(--shadow)/.06)]" data-icon="{{ s.icon }}"></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline gap-x-2"><h2 class="font-display text-[1.6rem] font-semibold tracking-[-0.03em]">{{ s.title }}</h2>{% if s.count %}<span class="text-xs text-muted">{{ s.count }} item{{ s.count|pluralize }}</span>{% endif %}</div>
+                <p class="mt-1 text-sm text-muted">{{ s.text }}</p>
+              </div>
+            </div>
+
+            {% if s.code %}
+            <pre class="mt-4 overflow-hidden rounded-2xl border border-white/5 bg-[#0E0E12] p-4 font-mono text-[12px] leading-6 text-zinc-300 shadow-float"><span class="text-accent-400">POST</span> /api/v1/licences/verify/
+{ <span class="text-brand-400">"purchase_code"</span>: <span class="text-emerald-300">"9f3c…e21a"</span>,
+  <span class="text-brand-400">"domain"</span>: <span class="text-emerald-300">"shop.example.co.ke"</span> }
+<span class="text-slate-500">→ 200 OK</span> { <span class="text-brand-400">"valid"</span>: <span class="text-amber-300">true</span>, <span class="text-brand-400">"supported_until"</span>: <span class="text-emerald-300">"2027-05-14"</span> }
+<span class="text-accent-400">POST</span> /api/v1/metering/authorize/  <span class="text-slate-500">→ {"allowed": true, "remaining": 9873}</span></pre>
+            {% elif s.stats %}
+            <div class="mt-4 grid grid-cols-3 gap-3 text-center text-xs">{% for v, l in s.stats %}<div class="rounded-xl border border-line bg-surface p-3"><div class="font-display text-lg font-semibold tracking-tight">{{ v }}</div><div class="text-muted">{{ l }}</div></div>{% endfor %}</div>
+            {% endif %}
+
+            {% if s.bullets %}<ul class="mt-4 space-y-1.5 text-sm">{% for b in s.bullets %}<li class="flex gap-2.5"><span class="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-ink/70"></span>{{ b }}</li>{% endfor %}</ul>{% endif %}
+
+            {% if s.item %}{% with p=s.item %}
+            <a href="{{ p.get_absolute_url }}" class="group mt-5 flex items-center gap-3 border-t border-line/70 pt-4 transition">
+              <span class="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-raised">{% if p.thumbnail %}<img src="{{ p.thumbnail.url }}" alt="" class="h-full w-full object-cover" loading="lazy">{% endif %}</span>
+              <span class="min-w-0 flex-1"><span class="type-tag block text-muted">{% trans "Popular" %}</span><span class="block truncate text-sm font-semibold group-hover:underline">{{ p|tr:"title" }}</span>
+                <span class="block truncate text-xs text-muted">{% if p.modules %}{{ p.module_list|length }} modules · {% endif %}{% if p.rating_count %}{{ p.rating_avg|floatformat:1 }}★ · {% endif %}{{ p.vendor.store_name }}</span></span>
+              <span class="shrink-0 font-display text-base font-semibold">{% price p.current_price %}</span>
+            </a>
+            {% endwith %}{% endif %}
+
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              {% for c in s.chips %}<span class="chip !py-0.5 text-[11px]">{{ c }}</span>{% endfor %}
+              <a href="{{ s.url }}" class="link-arrow ml-auto">{% if s.key == "authors" %}{% trans "Start selling" %}{% elif s.key == "developers" %}{% trans "API docs" %}{% else %}{% trans "Explore" %}{% endif %}</a>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="mt-4 grid gap-1.5" style="grid-template-columns: repeat({{ offer_slides|length }}, minmax(0, 1fr))" role="tablist" aria-label="{% trans 'Choose what to see' %}">
+          {% for s in offer_slides %}
+          <button type="button" role="tab" class="offer-tab {% if forloop.first %}is-active{% endif %}" data-offer-tab="{{ forloop.counter0 }}" aria-controls="offer-{{ s.key }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
+            <span class="block truncate">{{ s.label }}</span><span class="offer-progress"><span></span></span>
+          </button>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+{% for b in hero_banners %}
+<section class="mx-auto mt-10 w-full px-4 sm:px-6 lg:px-10 2xl:px-16"><a href="{{ b.link|default:'#' }}" class="panel-dark grain relative block overflow-hidden rounded-3xl bg-[#0E0E12] p-8 text-white sm:p-10">
+  {% if b.image %}<img src="{{ b.image.url }}" class="absolute inset-0 h-full w-full object-cover opacity-30" alt="">{% endif %}
+  <div class="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-indigo-500/25 blur-3xl"></div>
+  <div class="relative"><h2 class="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{{ b.title }}</h2><p class="mt-1 text-white/70">{{ b.subtitle }}</p>{% if b.cta_label %}<span class="mt-5 inline-flex rounded-full bg-white px-4 py-2 text-sm font-medium text-[#0E0E12]">{{ b.cta_label }} →</span>{% endif %}</div>
+</a></section>
+{% endfor %}
+
+<section class="mx-auto w-full px-4 pt-20 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div><p class="eyebrow">{% trans "What are you building?" %}</p><h2 class="section-title mt-3">{% trans "Shop by type" %} <span class="serif font-normal text-muted">- {% trans "from plugins to whole systems" %}</span></h2></div>
+    <a href="{% url 'catalog:browse' %}" class="link-arrow">{% trans "All items" %}</a>
+  </div>
+  <div class="mt-8 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+    {% for t in type_tiles %}
+    <a href="{{ t.url }}" class="group relative flex flex-col bg-surface p-6 transition hover:bg-canvas">
+      <div class="flex items-center justify-between"><span class="cat-icon !h-11 !w-11 !rounded-xl !text-base transition group-hover:!bg-ink group-hover:!text-canvas" data-icon="{{ t.icon }}"></span><span class="font-mono text-xs text-muted tabular">{{ t.count }}</span></div>
+      <h3 class="mt-8 font-display text-lg font-semibold tracking-tight">{{ t.title }}</h3>
+      <p class="mt-1 line-clamp-2 text-sm text-muted">{{ t.tagline }}</p>
+      <span class="mt-5 text-sm font-medium opacity-0 transition group-hover:opacity-100">{% trans "Explore" %} →</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if top_systems %}
+<section class="mx-auto w-full px-4 pt-20 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="panel-dark grain relative overflow-hidden rounded-[1.75rem] bg-[#0E0E12] p-6 text-white [color-scheme:dark] sm:p-10 lg:p-12">
+    <div class="pointer-events-none absolute -left-24 -top-32 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+    <div class="relative flex flex-wrap items-end justify-between gap-6">
+      <div class="max-w-2xl"><p class="eyebrow !text-white/50">{% trans "Complete business systems" %}</p><h2 class="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">{% trans "Run your organisation on" %} <span class="serif font-normal text-white/75">{% trans "proven software." %}</span></h2>
+        <p class="mt-3 text-white/60">{% trans "School, hospital, POS, SACCO, hotel, property and payroll systems - with admin panels, user roles, live demos, full source code and optional installation by the author." %}</p></div>
+      <a href="/systems/" class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-[#0E0E12] transition hover:bg-white/90">{% trans "All systems" %} →</a>
+    </div>
+    <div class="relative mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {% for p in top_systems %}
+      <a href="{{ p.get_absolute_url }}" class="group flex min-w-0 gap-3 rounded-2xl border border-white/10 sm:gap-4 bg-white/[.03] p-3.5 transition hover:border-white/25 hover:bg-white/[.06]">
+        <div class="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-white/5 sm:h-24 sm:w-32">{% if p.thumbnail %}<img src="{{ p.thumbnail.url }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" alt="" loading="lazy">{% endif %}</div>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <p class="line-clamp-2 font-medium leading-snug">{{ p|tr:"title" }}</p>
+          <p class="mt-1 truncate text-xs text-white/50">{% for i in p.industries.all|slice:":2" %}{{ i.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+          <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-white/55"><span>{{ p.module_list|length }} modules</span>{% if p.includes_mobile_app %}<span>Mobile app</span>{% endif %}{% if p.installation_price %}<span>Install service</span>{% endif %}<span class="ml-auto font-display text-base font-semibold text-white tabular">{% price p.current_price %}</span></div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% if industries %}
+    <div class="relative mt-10 border-t border-white/10 pt-6"><p class="font-mono text-[11px] uppercase tracking-[.14em] text-white/45">{% trans "Shop by industry" %}</p>
+      <div class="mt-4 flex flex-wrap gap-2">{% for i in industries %}<a href="{{ i.get_absolute_url }}" class="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80 transition hover:border-white/40 hover:text-white"><span>{{ i.icon }}</span>{{ i.name }} <span class="text-white/40 tabular">{{ i.n }}</span></a>{% endfor %}</div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="mx-auto w-full px-4 pt-20 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="flex flex-wrap items-end justify-between gap-4"><div><p class="eyebrow">{% trans "Explore" %}</p><h2 class="section-title mt-3">{% trans "Browse by category" %}</h2></div><a href="{% url 'catalog:browse' %}" class="link-arrow">{% trans "All items" %}</a></div>
+  <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6">
+    {% for c in featured_categories %}
+    <a href="{{ c.get_absolute_url }}" class="group flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 transition hover:border-ink/20 hover:shadow-card">
+      <span class="cat-icon transition group-hover:!bg-ink group-hover:!text-canvas" data-icon="{{ c.icon }}"></span>
+      <span class="min-w-0"><span class="block truncate text-sm font-medium">{{ c.name }}</span><span class="block text-xs text-muted tabular">{{ c.item_count }} item{{ c.item_count|pluralize }}</span></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if recommended %}
+<section class="mx-auto w-full px-4 pt-20 sm:px-6 lg:px-10 2xl:px-16">
+  <p class="eyebrow">For you</p><h2 class="section-title mt-3">Recommended <span class="serif font-normal text-muted">based on your activity</span></h2>
+  <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{% for p in recommended %}{% include "partials/product_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% for block in sections %}
+<section class="mx-auto w-full px-4 pt-20 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div><h2 class="section-title">{{ block.section.title }}</h2>{% if block.section.subtitle %}<p class="mt-2 text-sm text-muted">{{ block.section.subtitle }}</p>{% endif %}</div>
+    {% if block.section.kind == "trending" %}<a class="link-arrow" href="{% url 'catalog:browse' %}?sort=trending">See all</a>{% elif block.section.kind == "newest" %}<a class="link-arrow" href="{% url 'catalog:browse' %}?sort=newest">See all</a>{% elif block.section.category %}<a class="link-arrow" href="{{ block.section.category.get_absolute_url }}">See all</a>{% endif %}
+  </div>
+  {% if block.section.kind == "vendors" %}
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{% for v in block.items %}<a href="{{ v.get_absolute_url }}" class="card card-pad flex items-center gap-3 transition hover:border-ink/20">{% if v.logo %}<img src="{{ v.logo.url }}" class="h-12 w-12 rounded-xl object-cover" alt="">{% else %}<span class="grid h-12 w-12 place-items-center rounded-xl bg-ink font-display font-semibold text-canvas">{{ v.store_name|first }}</span>{% endif %}<span class="min-w-0"><span class="block truncate font-medium">{{ v.store_name }}</span><span class="block truncate text-xs text-muted">{{ v.tagline|truncatechars:48 }}</span></span></a>{% endfor %}</div>
+  {% elif block.section.kind == "categories" %}
+    <div class="mt-8 flex flex-wrap gap-2">{% for c in block.items %}<a class="chip" href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endfor %}</div>
+  {% else %}
+    <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{% for p in block.items %}{% include "partials/product_card.html" %}{% empty %}<p class="text-sm text-muted">Nothing here yet.</p>{% endfor %}</div>
+  {% endif %}
+</section>
+{% endfor %}
+
+<section class="mx-auto w-full px-4 pt-24 sm:px-6 lg:px-10 2xl:px-16">
+  <div class="grid gap-10 border-t border-line pt-14 lg:grid-cols-12">
+    <div class="lg:col-span-5">
+      <p class="eyebrow">Sell on Codexa</p>
+      <h2 class="mt-3 font-display text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-5xl">Turn your code into <span class="serif font-normal text-ink/75">recurring income.</span></h2>
+      <p class="mt-4 max-w-md text-muted">Keep 60% of every sale - one simple 60:40 split, no tiers. Built-in licensing API, automatic updates for buyers, fraud protection and payouts to M-Pesa, bank or PayPal.</p>
+      <div class="mt-7 flex flex-wrap gap-3"><a href="{% url 'vendors:apply' %}" class="btn-primary !rounded-full !px-5">Start selling</a><a href="/p/vendor-guidelines/" class="btn-ghost !rounded-full !px-5">Read guidelines</a></div>
+    </div>
+    <div class="lg:col-span-7">
+      <div class="grid overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2" style="gap:1px">
+        <div class="bg-surface p-6"><span class="font-mono text-xs text-muted">01</span><div class="mt-4 font-medium">Licence keys & activation</div><p class="mt-1 text-sm text-muted">Domain-locked activation and a verification API for your apps.</p></div>
+        <div class="bg-surface p-6"><span class="font-mono text-xs text-muted">02</span><div class="mt-4 font-medium">Version management</div><p class="mt-1 text-sm text-muted">Ship updates; buyers are notified and download instantly.</p></div>
+        <div class="bg-surface p-6"><span class="font-mono text-xs text-muted">03</span><div class="mt-4 font-medium">Real analytics</div><p class="mt-1 text-sm text-muted">Views, CTR, conversion and earnings by product and country.</p></div>
+        <div class="bg-surface p-6"><span class="font-mono text-xs text-muted">04</span><div class="mt-4 font-medium">Local payouts</div><p class="mt-1 text-sm text-muted">M-Pesa B2C, bank transfer or PayPal - on your schedule.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

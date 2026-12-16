@@ -1,0 +1,26 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% block title %}Upload version | {{ product.title }}{% endblock %}
+{% block dash %}
+<a href="{% url 'dashboard:vendor_product_edit' product.pk %}" class="text-sm text-muted hover:text-ink">← {{ product.title }}</a>
+<h1 class="mt-1 font-display text-2xl font-semibold">Upload a version</h1>
+<p class="mt-1 text-sm text-muted">Accepted in {{ product.primary_category.name }}: <span class="font-mono text-xs">{{ allowed|join:", " }}</span>. Every file is virus-scanned, checksummed (SHA-256) and stored privately.</p>
+<form method="post" enctype="multipart/form-data" class="form-skin card card-pad mt-6">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="grid gap-x-4 sm:grid-cols-2">
+    {% include "dashboard/vendor/_field.html" with f=form.version %}
+    {% include "dashboard/vendor/_field.html" with f=form.release_type %}
+    {% include "dashboard/vendor/_field.html" with f=form.release_notes cls="sm:col-span-2" %}
+    {% include "dashboard/vendor/_field.html" with f=form.compatibility_notes cls="sm:col-span-2" %}
+  </div>
+  <div class="field rounded-2xl border border-dashed border-line p-4" data-chunk-upload="{% url 'dashboard:vendor_chunk_upload' %}" data-chunk-size="{{ chunk }}">
+    <label for="{{ form.main_file.id_for_label }}">Main package <span class="text-rose-500">*</span></label>{{ form.main_file }}
+    <span class="helptext">Files over 20 MB upload in resumable chunks - if your connection drops, pick the same file again to continue.</span>
+    <div class="mt-3 h-2 overflow-hidden rounded-full bg-raised"><div class="h-full w-0 rounded-full bg-gradient-to-r from-brand-500 to-accent transition-all" data-progress></div></div>
+    <p class="mt-1 text-xs text-muted" data-progress-label></p>
+    {{ form.upload_token }}{% for e in form.main_file.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  </div>
+  {% include "dashboard/vendor/_field.html" with f=form.docs_file %}
+  <label class="mt-2 flex items-center gap-2 text-sm">{{ form.is_urgent }} Urgent / security release - notify buyers by email and SMS</label>
+  <button type="submit" class="!mt-6">Upload version</button>
+</form>
+{% endblock %}

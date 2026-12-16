@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}Order {{ order.number }} | Codexa{% endblock %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16">
+  {% if order.is_paid %}
+  <div class="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8">
+    <div class="flex items-start gap-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500 text-2xl text-white">✓</span>
+      <div><h1 class="font-display text-2xl font-semibold">Thank you - your purchase is ready.</h1><p class="mt-1 text-sm text-muted">Order <span class="font-mono">{{ order.number }}</span> · paid {{ order.paid_at|date:"M j, Y H:i" }} · receipt sent to {{ order.email }}</p></div></div>
+  </div>
+  {% else %}
+  <h1 class="font-display text-2xl font-semibold">Order {{ order.number }}</h1>
+  <p class="mt-1">{% status_badge order.status order.get_status_display %}</p>
+  {% endif %}
+
+  <div class="card mt-6 overflow-hidden">
+    <table class="tbl"><thead><tr><th>Item</th><th>Licence</th><th class="text-right">Price</th><th></th></tr></thead><tbody>
+      {% for i in order.items.all %}
+      <tr><td><a href="{{ i.product.get_absolute_url }}" class="font-medium hover:text-brand-600">{{ i.product_title }}</a>{% if i.quantity > 1 %}<span class="text-muted"> × {{ i.quantity }}</span>{% endif %}
+        {% if i.support_label %}<div class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">{{ i.support_label }}{% with l=i.renews_licence|default:i.licence %}{% if l.supported_until %} · supported until {{ l.supported_until|date:"M j, Y" }}{% endif %}{% endwith %}</div>{% endif %}
+        {% if i.licence %}<div class="mt-1 flex items-center gap-2 font-mono text-xs text-muted">{{ i.licence.key }} <button type="button" class="text-brand-600" data-copy="{{ i.licence.key }}">Copy</button></div>{% endif %}</td>
+        <td>{{ i.licence_type.name }}</td><td class="text-right">{% price i.net_amount %}</td>
+        <td class="text-right">{% if order.is_paid and user.is_authenticated %}<a href="{% url 'support:dispute_create' i.pk %}" class="text-xs text-muted hover:text-rose-500">Request refund</a>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table>
+    <dl class="space-y-1 border-t border-line p-4 text-sm">
+      <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd>{% money order.subtotal %}</dd></div>
+      {% if order.discount_total %}<div class="flex justify-between"><dt class="text-muted">Discount</dt><dd>−{% money order.discount_total %}</dd></div>{% endif %}
+      <div class="flex justify-between"><dt class="text-muted">{{ order.tax_name|default:"Tax" }}</dt><dd>{% money order.tax_total %}</dd></div>
+      <div class="flex justify-between font-semibold"><dt>Total</dt><dd>{% money order.total %}{% if order.currency != "USD" %} <span class="font-normal text-muted">({% money order.total_charged order.currency %})</span>{% endif %}</dd></div>
+    </dl>
+  </div>
+  <div class="mt-6 flex flex-wrap gap-3">
+    {% if order.is_paid %}
+      {% if user.is_authenticated %}<a href="{% url 'dashboard:downloads' %}" class="btn-primary">Go to downloads</a>{% endif %}
+      <a href="{% url 'orders:invoice' order.number %}" class="btn-ghost" target="_blank">Invoice / receipt</a>
+    {% elif order.status == "pending" or order.status == "failed" %}
+      <a href="{% url 'orders:checkout' %}" class="btn-primary">Retry payment</a>
+    {% endif %}
+  </div>
+  {% if order.is_paid and not user.is_authenticated %}<p class="mt-6 rounded-2xl bg-raised p-4 text-sm">Create a free account with <b>{{ order.email }}</b> to access your downloads and licences any time. <a href="{% url 'account_signup' %}" class="font-semibold text-brand-600 underline">Create account</a></p>{% endif %}
+</div>
+{% endblock %}

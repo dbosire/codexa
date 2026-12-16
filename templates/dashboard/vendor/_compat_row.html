@@ -1,0 +1,7 @@
+<div class="flex flex-wrap items-center gap-2" data-compat-row>
+  <select name="technology" class="min-w-[150px] rounded-lg border border-line bg-surface px-2 py-1.5 text-sm" aria-label="Technology"><option value="">- technology -</option>{% for k, label in technologies %}<option value="{{ k }}" {% if c and c.technology == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <input name="constraint" value="{{ c.constraint|default:'' }}" placeholder="Supported versions, e.g. ^8.1" class="min-w-[160px] flex-1 rounded-lg border border-line bg-surface px-2 py-1.5 font-mono text-sm" aria-label="Supported versions">
+  <input name="tested_up_to" value="{{ c.tested_up_to|default:'' }}" placeholder="Tested up to" class="w-28 rounded-lg border border-line bg-surface px-2 py-1.5 font-mono text-sm" aria-label="Tested up to">
+  {% if c and c.source == "detected" %}<span class="chip !py-0 text-[11px]" title="From {{ c.detected_from }}">detected</span>{% endif %}
+  <button type="button" class="text-xs text-muted hover:text-rose-500" data-compat-remove aria-label="Remove">✕</button>
+</div>

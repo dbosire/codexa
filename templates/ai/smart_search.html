@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}“{{ q }}” - smart search | Codexa{% endblock %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16">
+  <form action="{% url 'ai:smart_search' %}" class="flex max-w-3xl gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card">
+    <span class="grid place-items-center px-2 text-brand-600 dark:text-brand-400" aria-hidden="true">✦</span>
+    <input name="q" value="{{ q }}" class="h-11 flex-1 bg-transparent text-sm outline-none" placeholder="Describe what you need, e.g. “Flutter food delivery app with Paystack under $80”" aria-label="Describe what you need">
+    <button class="btn-primary">Search</button>
+  </form>
+
+  <div class="mt-6 rounded-2xl border border-brand/20 bg-brand/5 p-4">
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+      <span class="font-semibold">{% if used_ai %}✦ Understood as{% else %}Searching for{% endif %}</span>
+      {% for k in intent.keywords %}<span class="chip">{{ k }}</span>{% endfor %}
+      {% for f in intent.frameworks %}<span class="chip chip-active">{{ f }}</span>{% endfor %}
+      {% for l in intent.languages %}<span class="chip chip-active">{{ l }}</span>{% endfor %}
+      {% for i in intent.integrations %}<span class="chip !border-emerald-500/40 !text-emerald-700 dark:!text-emerald-300">+ {{ i }}</span>{% endfor %}
+      {% if intent.max_price %}<span class="chip">≤ ${{ intent.max_price|floatformat:0 }}</span>{% endif %}
+      {% if intent.free_only %}<span class="chip">Free</span>{% endif %}
+      {% if intent.kind == "api" %}<span class="chip">Hosted APIs</span>{% endif %}
+      {% if intent.item_type != "any" %}<span class="chip chip-active">{% if intent.item_type == "system" %}Complete systems{% elif intent.item_type == "plugin" %}Plugins{% elif intent.item_type == "app" %}Apps{% else %}{{ intent.item_type|capfirst }}{% endif %}</span>{% endif %}
+      {% if industry_obj %}<a href="{{ industry_obj.get_absolute_url }}" class="chip">{{ industry_obj.icon }} {{ industry_obj.name }}</a>{% endif %}
+      {% if intent.category %}<span class="chip">in {{ intent.category }}</span>{% endif %}
+    </div>
+    <p class="mt-2 text-xs text-muted">{{ intent.explanation }}{% if relaxed and relaxed.0 != "everything" %} No exact match, so we relaxed: {{ relaxed|join:", " }}.{% endif %}
+      <a class="ml-1 text-brand-600 underline dark:text-brand-400" href="{% url 'catalog:browse' %}?q={{ q|urlencode }}&exact=1">Use keyword search instead</a>{% if not ai_configured %} · <span>AI interpretation is off; using rule-based matching.</span>{% endif %}</p>
+  </div>
+
+  <p class="mt-6 text-sm text-muted">{{ page.paginator.count }} matching item{{ page.paginator.count|pluralize }}</p>
+  {% if page.object_list %}
+  <div class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{% for p in page.object_list %}{% include "partials/product_card.html" %}{% endfor %}</div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+  <div class="mt-4">{% include "partials/empty.html" with icon="✦" title="Nothing matches yet" text="Try fewer requirements, or browse a category. Searches with no results help us find authors to build what's missing." url="/browse/" cta="Browse all items" %}</div>
+  {% endif %}
+</div>
+{% endblock %}

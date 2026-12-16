@@ -1,0 +1,8 @@
+{% load codexa %}
+{% if page.has_other_pages %}
+<nav class="mt-10 flex items-center justify-center gap-2" aria-label="Pagination">
+  {% if page.has_previous %}<a class="btn-ghost !px-3 !py-2" href="{% qs page=page.previous_page_number %}">← Prev</a>{% endif %}
+  <span class="px-3 text-sm text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn-ghost !px-3 !py-2" href="{% qs page=page.next_page_number %}">Next →</a>{% endif %}
+</nav>
+{% endif %}

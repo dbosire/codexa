@@ -1,0 +1,22 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}{{ dispute.number }} | Codexa{% endblock %}
+{% block dash %}
+<div class="flex flex-wrap items-center gap-3"><h1 class="font-display text-2xl font-semibold">{{ dispute.get_kind_display }} {{ dispute.number }}</h1>{% status_badge dispute.status dispute.get_status_display %}</div>
+<p class="mt-1 text-sm text-muted">{{ dispute.order_item.product_title }} · order {{ dispute.order_item.order.number }} · requested {% money dispute.amount %}</p>
+<div class="mt-6 space-y-4">
+  <div class="card card-pad"><div class="text-xs text-muted">Buyer · {{ dispute.created_at|date:"M j, Y" }} · {{ dispute.get_reason_code_display }}</div><p class="mt-2 whitespace-pre-line text-sm">{{ dispute.reason }}</p>{% if dispute.evidence %}<a class="mt-2 inline-block text-xs text-brand-600 underline" href="{% url 'core:attachment' 'dispute' dispute.pk %}" target="_blank">📎 Evidence</a>{% endif %}</div>
+  {% if dispute.vendor_response %}<div class="card card-pad border-brand/30"><div class="text-xs text-muted">Author response · {{ dispute.vendor_responded_at|date:"M j, Y" }}</div><p class="mt-2 whitespace-pre-line text-sm">{{ dispute.vendor_response }}</p></div>{% endif %}
+  {% if dispute.resolution %}<div class="card card-pad border-emerald-500/30"><div class="text-xs text-muted">Codexa decision · {{ dispute.resolved_at|date:"M j, Y" }}</div><p class="mt-2 whitespace-pre-line text-sm">{{ dispute.resolution }}</p></div>{% endif %}
+</div>
+{% if dispute.status in "open,vendor_responded,escalated" %}
+  {% if is_vendor and dispute.status == "open" %}
+  <form method="post" class="card card-pad mt-6">{% csrf_token %}<input type="hidden" name="action" value="respond"><textarea name="body" rows="4" required placeholder="Respond to the buyer…" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"></textarea><label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="accept_refund" value="1" class="accent-brand"> Approve the refund of {% money dispute.amount %} (deducted from your earnings)</label><button class="btn-primary mt-3">Send response</button></form>
+  {% endif %}
+  {% if user.is_staff %}
+  <form method="post" class="card card-pad mt-6 border-brand/40">{% csrf_token %}<h2 class="font-semibold">Admin resolution</h2><textarea name="body" rows="3" placeholder="Decision notes (shown to both parties)" class="mt-3 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"></textarea><div class="mt-3 flex flex-wrap items-center gap-2"><label class="text-sm">Refund amount (USD)</label><input name="amount" value="{{ dispute.amount }}" class="w-28 rounded-lg border border-line bg-surface px-2 py-1 text-sm"><button name="action" value="approve" class="btn-primary !py-2">Approve & refund</button><button name="action" value="reject" class="btn-danger">Reject</button></div></form>
+  {% elif dispute.status != "escalated" %}
+  <form method="post" class="mt-4">{% csrf_token %}<button name="action" value="escalate" class="btn-ghost">Escalate to Codexa</button></form>
+  {% endif %}
+{% endif %}
+{% endblock %}

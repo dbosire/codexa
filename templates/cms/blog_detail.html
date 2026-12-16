@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ post.seo_title|default:post.title }} | Codexa blog{% endblock %}
+{% block meta_description %}{{ post.seo_description|default:post.excerpt }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_image %}{% if post.cover %}<meta property="og:image" content="{{ SITE_URL }}{{ post.cover.url }}">{% endif %}{% endblock %}
+{% block content %}
+<article class="mx-auto max-w-3xl px-4 py-12">
+  <a href="{% url 'cms:blog' %}" class="text-sm text-muted hover:text-ink">← Blog</a>
+  <h1 class="mt-4 font-display text-4xl font-semibold leading-tight">{{ post.title }}</h1>
+  <p class="mt-3 text-sm text-muted">{{ post.author|default:"Codexa" }} · {{ post.publish_at|date:"j F Y" }}</p>
+  {% if post.cover %}<img src="{{ post.cover.url }}" class="mt-8 w-full rounded-3xl" alt="">{% endif %}
+  <div class="prose-cdx mt-8">{{ post.body|safe }}</div>
+</article>
+{% if recent %}<section class="mx-auto w-full px-4 sm:px-6 lg:px-10 2xl:px-16"><h2 class="section-title">More from the blog</h2><div class="mt-5 grid gap-5 sm:grid-cols-3">{% for p in recent %}<a href="{{ p.get_absolute_url }}" class="card card-pad hover:border-brand/40"><p class="text-xs text-muted">{{ p.publish_at|date:"M j" }}</p><p class="mt-1 font-semibold">{{ p.title }}</p></a>{% endfor %}</div></section>{% endif %}
+{% endblock %}

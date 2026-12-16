@@ -1,0 +1,6 @@
+<div class="card card-pad grid place-items-center py-14 text-center">
+  <div class="grid h-12 w-12 place-items-center rounded-2xl bg-raised font-mono text-brand-600 dark:text-brand-400">{{ icon|default:"∅" }}</div>
+  <h3 class="mt-4 font-semibold">{{ title }}</h3>
+  {% if text %}<p class="mt-1 max-w-sm text-sm text-muted">{{ text }}</p>{% endif %}
+  {% if url %}<a href="{{ url }}" class="btn-primary mt-5">{{ cta }}</a>{% endif %}
+</div>

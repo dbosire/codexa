@@ -1,0 +1,29 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Dashboard | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Welcome back{% if user.display_name %}, {{ user.display_name }}{% endif %}</h1>
+<p class="mt-1 text-sm text-muted">Everything you've bought, in one place.</p>
+<div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+  <a href="{% url 'dashboard:downloads' %}" class="kpi hover:border-brand/40"><div class="kpi-label">Items owned</div><div class="kpi-value">{{ licence_count }}</div></a>
+  <a href="{% url 'dashboard:downloads' %}" class="kpi hover:border-brand/40"><div class="kpi-label">Updates available</div><div class="kpi-value">{{ updates|length }}</div></a>
+  <a href="{% url 'dashboard:wishlist' %}" class="kpi hover:border-brand/40"><div class="kpi-label">Wishlist</div><div class="kpi-value">{{ wishlist_count }}</div></a>
+  <a href="{% url 'support:tickets' %}" class="kpi hover:border-brand/40"><div class="kpi-label">Open tickets</div><div class="kpi-value">{{ open_tickets }}</div></a>
+</div>
+{% if not user.phone_verified %}<div class="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand/5 p-4 text-sm"><span>Add and verify your phone for M-Pesa checkout and SMS receipts.</span><a href="{% url 'accounts:phone' %}" class="btn-ghost !py-1.5">Verify phone</a></div>{% endif %}
+{% if updates %}
+<section class="mt-8"><h2 class="font-semibold">Updates for your items</h2>
+  <ul class="mt-3 space-y-2">{% for l in updates %}<li class="card flex items-center justify-between gap-3 p-3 text-sm"><span><b>{{ l.product.title }}</b> <span class="text-muted">updated {{ l.product.last_updated_at|timesince }} ago</span></span><a class="btn-ghost !py-1.5" href="{% url 'dashboard:licence' l.key %}">Get update</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<section class="mt-8"><div class="flex items-center justify-between"><h2 class="font-semibold">Recent purchases</h2><a href="{% url 'dashboard:downloads' %}" class="text-sm text-brand-600 dark:text-brand-400">All downloads →</a></div>
+  {% if recent_licences %}<div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{% for l in recent_licences %}
+    <a href="{% url 'dashboard:licence' l.key %}" class="card flex items-center gap-3 p-3 hover:border-brand/40">{% if l.product.thumbnail %}<img src="{{ l.product.thumbnail.url }}" class="h-12 w-16 rounded-lg object-cover" alt="">{% else %}<span class="h-12 w-16 rounded-lg bg-raised"></span>{% endif %}<span class="min-w-0"><span class="block truncate text-sm font-medium">{{ l.product.title }}</span><span class="text-xs text-muted">{{ l.licence_type }} · {% status_badge l.status %}</span></span></a>
+  {% endfor %}</div>{% else %}<div class="mt-3">{% include "partials/empty.html" with title="No purchases yet" text="Your downloads and licence keys will appear here." url="/browse/" cta="Browse the marketplace" %}</div>{% endif %}
+</section>
+<section class="mt-8"><h2 class="font-semibold">Recent orders</h2>
+  <div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Order</th><th>Date</th><th>Status</th><th class="text-right">Total</th></tr></thead><tbody>{% for o in recent_orders %}<tr><td><a href="{{ o.get_absolute_url }}" class="font-mono text-xs font-medium hover:text-brand-600">{{ o.number }}</a></td><td>{{ o.created_at|date:"M j, Y" }}</td><td>{% status_badge o.status o.get_status_display %}</td><td class="text-right">{% money o.total %}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">No orders yet.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% if recommended %}<section class="mt-10"><h2 class="font-semibold">Recommended for you</h2><div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{% for p in recommended %}{% include "partials/product_card.html" %}{% endfor %}</div></section>{% endif %}
+{% if recently_viewed %}<section class="mt-10"><div class="flex items-center justify-between"><h2 class="font-semibold">Recently viewed</h2><form method="post" action="{% url 'dashboard:clear_recent' %}">{% csrf_token %}<button class="text-xs text-muted hover:text-ink">Clear</button></form></div><div class="mt-3 flex flex-wrap gap-2">{% for r in recently_viewed %}<a class="chip" href="{{ r.product.get_absolute_url }}">{{ r.product.title|truncatechars:40 }}</a>{% endfor %}</div></section>{% endif %}
+{% endblock %}

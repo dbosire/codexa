@@ -1,0 +1,35 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Licence {{ licence.key }} | Codexa{% endblock %}
+{% block dash %}
+<a href="{% url 'dashboard:downloads' %}" class="text-sm text-muted hover:text-ink">← Downloads</a>
+<div class="mt-3 flex flex-wrap items-center gap-3"><h1 class="font-display text-2xl font-semibold">{{ licence.product.title }}</h1>{% status_badge licence.status %}</div>
+<div class="mt-6 grid gap-4 md:grid-cols-3">
+  <div class="kpi md:col-span-2"><div class="kpi-label">Licence key</div><div class="mt-1 flex items-center gap-2 font-mono text-lg">{{ licence.key }}<button class="text-xs text-brand-600" data-copy="{{ licence.key }}">Copy</button></div><div class="mt-2 text-xs text-muted">Purchase code: <span class="font-mono">{{ licence.purchase_code }}</span> <button class="text-brand-600" data-copy="{{ licence.purchase_code }}">Copy</button></div></div>
+  <div class="kpi"><div class="kpi-label">Activations</div><div class="kpi-value">{{ licence.active_activations.count }} / {% if licence.max_activations %}{{ licence.max_activations }}{% else %}∞{% endif %}</div></div>
+  <div class="kpi"><div class="kpi-label">Licence type</div><div class="mt-1 font-semibold">{{ licence.licence_type }}</div></div>
+  <div class="kpi"><div class="kpi-label">Expires</div><div class="mt-1 font-semibold">{{ licence.expires_at|date:"M j, Y"|default:"Never (perpetual)" }}</div></div>
+  <div class="kpi"><div class="kpi-label">Support until</div><div class="mt-1 font-semibold">{{ licence.supported_until|date:"M j, Y"|default:"-" }}{% if licence.supported_until and not licence.support_active %} <span class="text-xs font-normal text-rose-500">expired</span>{% endif %}</div>{% if licence.can_renew_support %}<form method="post" action="{% url 'orders:renew_support' licence.key %}" class="inline">{% csrf_token %}<button class="ml-1 font-medium text-brand-600 hover:underline">{% if licence.support_active %}Extend{% else %}Renew{% endif %} support +{{ licence.product.support_extension_months }} mo · {% price licence.support_renewal_price %}</button></form>{% endif %}</div>
+</div>
+<div class="mt-4 flex flex-wrap gap-2"><a href="{% url 'downloads:certificate' licence.key %}" target="_blank" class="btn-ghost">View licence certificate</a></div>
+
+<section class="mt-8"><h2 class="font-semibold">Versions</h2>
+  <div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Version</th><th>Type</th><th>Released</th><th>Files</th></tr></thead><tbody>
+  {% for v in versions %}<tr><td class="font-mono">v{{ v.version }}{% if v.is_current %} <span class="chip chip-active !py-0">Latest</span>{% endif %}</td><td>{{ v.get_release_type_display }}</td><td>{{ v.released_at|date:"M j, Y" }}</td>
+    <td><div class="flex flex-wrap gap-2">{% for f in v.files.all %}{% if f.scan_status != "infected" %}<form method="post" action="{% url 'downloads:request' licence.key f.pk %}">{% csrf_token %}<button class="chip" {% if licence.status != 'active' %}disabled{% endif %}>↓ {{ f.original_name|truncatechars:28 }} <span class="text-muted">{{ f.size|filesize }}</span></button></form>{% endif %}{% endfor %}</div>
+    {% if v.files.all %}<div class="mt-1 font-mono text-[10px] text-muted">sha256 {{ v.files.all.0.sha256|truncatechars:24 }}</div>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="mt-8"><h2 class="font-semibold">Domain / device activations</h2>
+  <div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Domain</th><th>Instance</th><th>Activated</th><th>Last check</th><th></th></tr></thead><tbody>
+  {% for a in activations %}<tr><td class="font-mono text-xs">{{ a.domain|default:"-" }}</td><td class="font-mono text-xs">{{ a.instance_id|default:"-" }}</td><td>{{ a.created_at|date:"M j, Y" }}</td><td>{{ a.last_verified_at|date:"M j, Y"|default:"-" }}</td><td class="text-right">{% if a.is_active %}<form method="post">{% csrf_token %}<button name="deactivate" value="{{ a.pk }}" class="text-xs text-rose-500">Deactivate</button></form>{% else %}<span class="text-xs text-muted">Inactive</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-center text-muted">Not activated anywhere yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<div class="mt-8 grid gap-6 lg:grid-cols-2">
+  <section><h2 class="font-semibold">Licence history</h2><ul class="card mt-3 divide-y divide-line text-sm">{% for e in events %}<li class="flex justify-between gap-3 px-4 py-2.5"><span>{{ e.get_kind_display }}{% if e.data.domain %} <span class="font-mono text-xs text-muted">{{ e.data.domain }}</span>{% endif %}</span><span class="text-xs text-muted">{{ e.created_at|date:"M j, Y H:i" }}</span></li>{% empty %}<li class="px-4 py-3 text-muted">No events.</li>{% endfor %}</ul></section>
+  <section><h2 class="font-semibold">Download history</h2><ul class="card mt-3 divide-y divide-line text-sm">{% for d in downloads %}<li class="flex justify-between gap-3 px-4 py-2.5"><span>v{{ d.version }} · {{ d.product_file.original_name|default:"file" }}</span><span class="text-xs text-muted">{{ d.created_at|date:"M j, Y H:i" }}</span></li>{% empty %}<li class="px-4 py-3 text-muted">No downloads yet.</li>{% endfor %}</ul></section>
+</div>
+{% endblock %}

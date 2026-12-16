@@ -1,0 +1,3 @@
+{% extends "dashboard/_layout.html" %}
+{% block nav_title %}Vendor · {{ request.user.vendor_profile.store_name }}{% endblock %}
+{% block nav %}{% include "dashboard/_nav_vendor.html" %}{% endblock %}

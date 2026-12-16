@@ -1,0 +1,20 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Privacy center | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Privacy center</h1>
+<p class="mt-1 text-sm text-muted">Your rights under the Kenya Data Protection Act 2019 and GDPR.</p>
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  <div class="card card-pad"><h2 class="font-semibold">Download your data</h2><p class="mt-1 text-sm text-muted">Instant JSON export of your account, orders, licences, reviews and tickets.</p><a href="{% url 'core:export_data' %}" class="btn-primary mt-4">Export my data</a></div>
+  <form method="post" class="card card-pad">{% csrf_token %}<h2 class="font-semibold">Make a request</h2>
+    <select name="kind" class="mt-3 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"><option value="access">Access my data</option><option value="correction">Correct my data</option><option value="deletion">Delete my data</option></select>
+    <textarea name="details" rows="3" placeholder="Details (optional)" class="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"></textarea>
+    <button class="btn-ghost mt-3">Submit request</button></form>
+</div>
+<h2 class="mt-8 font-semibold">Your requests</h2>
+<ul class="card mt-3 divide-y divide-line text-sm">{% for r in requests %}<li class="flex items-center justify-between px-4 py-3"><span>{{ r.get_kind_display }} · {{ r.created_at|date:"M j, Y" }}</span>{% status_badge r.status r.get_status_display %}</li>{% empty %}<li class="px-4 py-3 text-muted">No requests.</li>{% endfor %}</ul>
+<form method="post" action="{% url 'core:consent' %}" class="card card-pad mt-6">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><h2 class="font-semibold">Cookie preferences</h2>
+  <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="analytics" value="1" class="accent-brand" {% if request.session.consent.analytics %}checked{% endif %}> Analytics cookies</label>
+  <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="marketing" value="1" class="accent-brand" {% if request.session.consent.marketing %}checked{% endif %}> Marketing & affiliate cookies</label>
+  <button class="btn-ghost mt-4">Save</button></form>
+{% endblock %}

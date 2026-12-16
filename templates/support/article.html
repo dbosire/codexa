@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} | Codexa Help{% endblock %}
+{% block content %}
+<article class="mx-auto max-w-3xl px-4 py-12"><a href="{% url 'support:help' %}" class="text-sm text-muted hover:text-ink">← Help center</a><p class="eyebrow mt-4">{{ article.section }}</p><h1 class="mt-1 font-display text-3xl font-semibold">{{ article.title }}</h1><div class="prose-cdx mt-6">{{ article.body|linebreaks }}</div></article>
+{% endblock %}

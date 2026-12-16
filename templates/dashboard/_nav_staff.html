@@ -1,0 +1,13 @@
+{% with p=request.path %}
+<a href="{% url 'dashboard:staff_home' %}" class="side-link {% if p == '/staff/' %}active{% endif %}">Overview</a>
+<a href="{% url 'dashboard:staff_review_queue' %}" class="side-link {% if '/staff/review' in p or 'inspect' in p %}active{% endif %}">Review queue</a>
+<a href="{% url 'dashboard:staff_vendors' %}" class="side-link {% if '/staff/vendors' in p %}active{% endif %}">Vendor applications</a>
+<a href="{% url 'dashboard:staff_withdrawals' %}" class="side-link {% if 'withdrawals' in p %}active{% endif %}">Withdrawals</a>
+<a href="{% url 'dashboard:staff_reports' %}" class="side-link {% if 'reports' in p %}active{% endif %}">Reports</a>
+<a href="{% url 'dashboard:staff_audit' %}" class="side-link {% if 'audit' in p %}active{% endif %}">Audit log</a>
+<a href="/admin/" class="side-link">Admin panel ↗</a>
+<a href="/admin/orders/order/" class="side-link">Orders</a>
+<a href="/admin/support/dispute/" class="side-link">Disputes</a>
+<a href="/admin/payments/payment/" class="side-link">Payments</a>
+<a href="/admin/core/marketplacesettings/" class="side-link">Settings</a>
+{% endwith %}

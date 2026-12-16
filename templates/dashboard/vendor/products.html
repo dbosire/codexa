@@ -1,0 +1,21 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% load codexa %}
+{% block title %}My items | Codexa{% endblock %}
+{% block dash %}
+<div class="flex items-center justify-between"><h1 class="font-display text-2xl font-semibold">Items</h1><a href="{% url 'dashboard:vendor_product_new' %}" class="btn-primary">+ New item</a></div>
+<div class="mt-4 flex flex-wrap gap-2"><a href="?" class="chip {% if not status %}chip-active{% endif %}">All</a>{% for k, l in statuses %}<a href="?status={{ k }}" class="chip {% if status == k %}chip-active{% endif %}">{{ l }}</a>{% endfor %}</div>
+<div class="card mt-4 overflow-x-auto"><table class="tbl"><thead><tr><th>Item</th><th>Status</th><th>Price</th><th>Sales</th><th>Rating</th><th>Updated</th><th></th></tr></thead><tbody>
+{% for p in page.object_list %}
+<tr>
+  <td><div class="flex items-center gap-3">{% if p.thumbnail %}<img src="{{ p.thumbnail.url }}" class="h-10 w-14 rounded-lg object-cover" alt="">{% else %}<span class="h-10 w-14 rounded-lg bg-raised"></span>{% endif %}<div class="min-w-0"><a href="{% url 'dashboard:vendor_product_edit' p.pk %}" class="block max-w-xs truncate font-medium hover:text-brand-600">{{ p.title }}</a><span class="text-xs text-muted">{{ p.primary_category.name }}</span></div></div></td>
+  <td>{% status_badge p.status p.get_status_display %}{% if not p.sales_enabled %} <span class="chip !py-0 text-xs">Sales paused</span>{% endif %}</td>
+  <td>{% if p.is_free %}Free{% else %}{% money p.price %}{% endif %}</td><td>{{ p.sales_count }}</td><td>{% if p.rating_count %}{{ p.rating_avg|floatformat:1 }}★ ({{ p.rating_count }}){% else %}-{% endif %}</td><td class="text-xs text-muted">{{ p.updated_at|date:"M j" }}</td>
+  <td class="text-right"><div class="flex justify-end gap-2">
+    <a href="{{ p.get_absolute_url }}" class="text-xs text-muted hover:text-ink" target="_blank">View</a>
+    {% if p.status == "published" %}<form method="post" action="{% url 'dashboard:vendor_product_toggle' p.pk %}">{% csrf_token %}<button class="text-xs text-muted hover:text-ink">{% if p.sales_enabled %}Pause sales{% else %}Resume sales{% endif %}</button></form>{% endif %}
+  </div></td>
+</tr>
+{% empty %}<tr><td colspan="7" class="py-10 text-center text-muted">No items. <a class="text-brand-600" href="{% url 'dashboard:vendor_product_new' %}">Create one</a>.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "partials/pagination.html" %}
+{% endblock %}

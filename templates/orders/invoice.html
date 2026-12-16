@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load codexa static %}
+{% block title %}Invoice {{ order.invoice_number }}{% endblock %}
+{% block header %}{% endblock %}{% block footer %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl bg-white p-10 text-slate-900 print:p-0" style="color-scheme:light">
+  <div class="no-print mb-6 flex justify-end gap-2"><button onclick="window.print()" class="btn-primary">Print / Save as PDF</button></div>
+  <div class="flex items-start justify-between">
+    <div class="flex items-center gap-2"><img src="{% static 'img/icon.svg' %}" class="h-10 w-10" alt=""><span class="font-display text-2xl font-semibold">codexa</span></div>
+    <div class="text-right text-sm"><div class="font-display text-2xl font-semibold">{% if order.status == "refunded" %}CREDIT NOTE{% else %}TAX INVOICE{% endif %}</div><div class="font-mono">{{ order.invoice_number }}</div><div class="text-slate-500">Date: {{ order.paid_at|date:"j M Y" }}</div></div>
+  </div>
+  <div class="mt-10 grid grid-cols-2 gap-8 text-sm">
+    <div><div class="text-xs font-semibold uppercase tracking-wider text-slate-500">From</div><p class="mt-1">{{ settings.site_name }} Marketplace<br>Acting as commercial agent for the authors listed<br>{{ settings.support_email }}</p></div>
+    <div><div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bill to</div><p class="mt-1">{{ order.billing_name }}{% if order.billing_company %}<br>{{ order.billing_company }}{% endif %}<br>{{ order.email }}{% if order.billing_tax_id %}<br>Tax ID: {{ order.billing_tax_id }}{% endif %}<br>{{ order.country }}</p></div>
+  </div>
+  <table class="mt-10 w-full text-sm"><thead><tr class="border-b-2 border-slate-900 text-left"><th class="py-2">Description</th><th>Author</th><th class="text-right">Qty</th><th class="text-right">Amount (USD)</th></tr></thead><tbody>
+    {% for i in order.items.all %}<tr class="border-b border-slate-200"><td class="py-2">{{ i.product_title }}<div class="text-xs text-slate-500">{% if i.is_support_renewal %}{{ i.support_label }} ({{ i.licence_type.name }} licence){% else %}{{ i.licence_type.name }} licence{% if i.support_months %} {{ i.support_label }}{% endif %}{% endif %}</div></td><td>{{ i.vendor.store_name }}</td><td class="text-right">{{ i.quantity }}</td><td class="text-right">{{ i.net_amount }}</td></tr>{% endfor %}
+  </tbody></table>
+  <dl class="ml-auto mt-6 w-64 space-y-1 text-sm">
+    <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ order.subtotal }}</dd></div>
+    {% if order.discount_total %}<div class="flex justify-between"><dt>Discount</dt><dd>−{{ order.discount_total }}</dd></div>{% endif %}
+    <div class="flex justify-between"><dt>{{ order.tax_name|default:"Tax" }} {% if order.tax_rate %}({{ order.tax_rate|floatformat:0 }}%){% endif %}</dt><dd>{{ order.tax_total }}</dd></div>
+    <div class="flex justify-between border-t-2 border-slate-900 pt-2 text-base font-semibold"><dt>Total USD</dt><dd>{{ order.total }}</dd></div>
+    {% if order.currency != "USD" %}<div class="flex justify-between text-slate-500"><dt>Paid in {{ order.currency }}</dt><dd>{{ order.total_charged }}</dd></div>{% endif %}
+  </dl>
+  {% if payment %}<p class="mt-10 text-xs text-slate-500">Payment: {{ payment.gateway|upper }} · ref {{ payment.provider_receipt|default:payment.reference }} · {{ payment.verified_at|date:"j M Y H:i" }}</p>{% endif %}
+  <p class="mt-2 text-xs text-slate-500">Order {{ order.number }}. Digital goods - delivered electronically. Terms version {{ order.terms_version }}.</p>
+</div>
+{% endblock %}

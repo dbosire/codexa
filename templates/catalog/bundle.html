@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}{{ bundle.title }} - bundle by {{ vendor.store_name }} | Codexa{% endblock %}
+{% block meta_description %}{{ bundle.title }}: {{ pricing.items|length }} items, save {{ bundle.discount_percent|floatformat:0 }}%.{% endblock %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16">
+  <a href="{{ vendor.get_absolute_url }}" class="text-sm text-muted hover:text-ink">← {{ vendor.store_name }}</a>
+  <div class="mt-4 grid gap-8 lg:grid-cols-[1fr_360px]">
+    <div>
+      <p class="eyebrow">Bundle · {{ pricing.items|length }} items</p>
+      <h1 class="mt-1 font-display text-3xl font-semibold">{{ bundle.title }}</h1>
+      {% if bundle.description %}<div class="prose-cdx mt-4">{{ bundle.description|safe }}</div>{% endif %}
+      <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">{% for p in pricing.items %}{% include "partials/product_card.html" %}{% endfor %}</div>
+    </div>
+    <aside class="card card-pad h-fit shadow-card lg:sticky lg:top-24">
+      <ul class="space-y-2 text-sm">{% for p in pricing.items %}<li class="flex justify-between gap-3"><span class="truncate">{{ p.title }}</span><span class="shrink-0"><s class="text-muted">{% price p.current_price %}</s> {% price pricing.allocated|get_item:p.pk %}</span></li>{% endfor %}</ul>
+      <dl class="mt-4 space-y-1 border-t border-line pt-4 text-sm">
+        <div class="flex justify-between"><dt class="text-muted">Bought separately</dt><dd><s>{% price pricing.individual_total %}</s></dd></div>
+        <div class="flex justify-between text-emerald-600"><dt>You save</dt><dd>{% price pricing.savings %} ({{ bundle.discount_percent|floatformat:0 }}%)</dd></div>
+        <div class="flex justify-between pt-2 font-display text-2xl font-semibold"><dt>Bundle</dt><dd>{% price pricing.price %}</dd></div>
+      </dl>
+      <p class="mt-2 text-xs text-muted">{{ pricing.licence_type.name }} licence for every item, with all future updates.</p>
+      {% if bundle.is_live and pricing.items|length >= 2 %}
+      <form method="post" action="{% url 'orders:add_bundle' bundle.slug %}" class="mt-5 grid gap-2">{% csrf_token %}
+        <button name="buy_now" value="1" class="btn-primary w-full">Buy bundle</button>
+        <button class="btn-ghost w-full">Add bundle to cart</button>
+      </form>
+      {% else %}<p class="mt-5 rounded-xl bg-raised p-3 text-sm text-muted">This bundle isn't available right now.</p>{% endif %}
+      {% if bundle.ends_at %}<p class="mt-3 text-center text-xs text-rose-500">Offer ends {{ bundle.ends_at|date:"M j, Y" }}</p>{% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

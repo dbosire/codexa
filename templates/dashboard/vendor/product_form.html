@@ -1,0 +1,220 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% load codexa %}
+{% block title %}{% if product %}Edit {{ product.title }}{% else %}New item{% endif %} | Codexa{% endblock %}
+{% block dash %}
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div><a href="{% url 'dashboard:vendor_products' %}" class="text-sm text-muted hover:text-ink">← Items</a>
+    <h1 class="mt-1 flex items-center gap-3 font-display text-2xl font-semibold">{% if product %}{{ product.title }} {% status_badge product.status product.get_status_display %}{% else %}New item{% endif %}</h1></div>
+  {% if product %}<div class="flex flex-wrap gap-2"><a href="{{ product.get_absolute_url }}" target="_blank" class="btn-ghost">Preview</a><a href="{% url 'dashboard:vendor_version_new' product.pk %}" class="btn-ghost">Upload new version</a>
+    {% if product.status in "draft,changes_requested,rejected" %}<form method="post" action="{% url 'dashboard:vendor_product_submit' product.pk %}">{% csrf_token %}<button class="btn-primary">Submit for review</button></form>{% endif %}</div>{% endif %}
+</div>
+
+{% if product.moderation_note and product.status != "published" %}<div class="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm"><b>Reviewer feedback:</b> {{ product.moderation_note|linebreaksbr }}</div>{% endif %}
+
+{% if product %}
+<div class="mt-5 card card-pad"><h2 class="text-sm font-semibold">Submission checklist</h2><ul class="mt-3 grid gap-2 text-sm sm:grid-cols-2">{% for label, ok in checklist %}<li class="flex items-center gap-2">{% if ok %}<span class="grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-[11px] text-white">✓</span>{% else %}<span class="grid h-5 w-5 place-items-center rounded-full border border-line text-[11px] text-muted">·</span>{% endif %}{{ label }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<section class="mt-6 rounded-3xl border border-brand/25 bg-gradient-to-br from-brand-500/10 via-transparent to-accent/10 p-5" data-ai-assistant data-endpoint="{% url 'ai:listing_assistant' %}">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div><h2 class="font-semibold">✦ AI listing assistant</h2><p class="text-sm text-muted">Drafts your description, features, tags and SEO from your notes{% if product %} and the uploaded package{% else %} or a package{% endif %}. You review everything before saving.{% if not ai_available %} <span class="text-amber-600">AI isn't configured on this server - you'll get a template-based draft.</span>{% endif %}</p></div>
+  </div>
+  <div class="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
+    <textarea data-ai-notes rows="3" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" placeholder="In a few lines: what it is, who it's for, standout features, integrations (e.g. M-Pesa, Stripe), tech stack…"></textarea>
+    <div class="flex flex-col gap-2">{% if not product %}<label class="btn-ghost cursor-pointer !py-2 text-xs"><input type="file" accept=".zip" data-ai-package class="hidden">Attach ZIP (optional)</label>{% endif %}<button type="button" class="btn-primary" data-ai-run {% if product %}data-product="{{ product.pk }}"{% endif %}>Generate draft</button></div>
+  </div>
+  <p class="mt-2 hidden text-sm" data-ai-status></p>
+</section>
+
+<div class="mt-6 flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-6">
+{% include "dashboard/vendor/_live_preview.html" %}
+<form method="post" enctype="multipart/form-data" class="form-skin min-w-0 space-y-6 xl:order-1">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="card card-pad"><h2 class="font-semibold">Product type</h2>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-3">
+      {% include "dashboard/vendor/_field.html" with f=form.kind %}
+      {% include "dashboard/vendor/_field.html" with f=form.api_base_url %}
+      {% include "dashboard/vendor/_field.html" with f=form.openapi_url %}
+    </div>
+    <p class="text-xs text-muted">Choose <b>Hosted API / SaaS access</b> to sell metered access to an API you run: each licence becomes an API key with a monthly call quota that your service checks via <code class="font-mono">/api/v1/metering/authorize/</code>. SDKs and integrations you ship as files are regular downloadable items.</p>
+  </section>
+  <section class="card card-pad"><h2 class="font-semibold">What are you selling?</h2>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2">
+      {% include "dashboard/vendor/_field.html" with f=form.item_type %}
+      <div data-show-for="plugin">{% include "dashboard/vendor/_field.html" with f=form.host_platform %}</div>
+    </div>
+    <div class="field"><label>Industries (up to 4)</label><div class="grid gap-1.5 sm:grid-cols-3 lg:grid-cols-5">{% for cb in form.industries %}<label class="flex items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-sm">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>{% for e in form.industries.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  </section>
+
+  {{ category_types|json_script:"category-types" }}
+  <section class="card card-pad" data-show-for="system app"><h2 class="font-semibold">System details</h2>
+    <p class="mt-1 text-sm text-muted">Shown as the “System overview” on your item page. Complete systems need at least 3 modules.</p>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2">
+      {% include "dashboard/vendor/_field.html" with f=form.modules %}
+      {% include "dashboard/vendor/_field.html" with f=form.user_roles %}
+      {% include "dashboard/vendor/_field.html" with f=form.deployment %}
+      {% include "dashboard/vendor/_field.html" with f=form.installation_price %}
+      {% include "dashboard/vendor/_field.html" with f=form.demo_logins cls="sm:col-span-2" %}
+    </div>
+    <div class="grid gap-2 text-sm sm:grid-cols-3">
+      {% for f in form %}{% if f.name in "includes_admin_panel includes_mobile_app includes_source_code white_label multi_tenant customization_available" %}<label class="flex items-center gap-2 rounded-lg border border-line px-3 py-2">{{ f }} {{ f.label }}</label>{% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="card card-pad"><h2 class="font-semibold">Basics</h2>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2">
+      {% include "dashboard/vendor/_field.html" with f=form.title cls="sm:col-span-2" %}
+      {% include "dashboard/vendor/_field.html" with f=form.short_description cls="sm:col-span-2" %}
+      {% include "dashboard/vendor/_field.html" with f=form.primary_category %}
+      {% include "dashboard/vendor/_field.html" with f=form.extra_categories %}
+      {% include "dashboard/vendor/_field.html" with f=form.tag_names %}
+      {% include "dashboard/vendor/_field.html" with f=form.keywords %}
+      {% include "dashboard/vendor/_field.html" with f=form.description cls="sm:col-span-2" %}
+    </div>
+    <p class="text-xs text-muted">Description supports basic HTML (headings, lists, links, code). Scripts and unsafe markup are removed automatically.</p>
+  </section>
+  <section class="card card-pad"><h2 class="font-semibold">Media & previews</h2>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2">
+      <div class="field sm:col-span-2" data-card-image>
+        <label for="id_thumbnail">Card image</label>
+        <div class="mt-1">
+          <div class="min-w-0 text-sm">
+            <p class="text-muted">This is the image buyers see on item cards, in search and on your storefront. Check it in the <b class="text-ink">Live preview</b>{% if product %}{% if product.cover_is_generated %} - you're currently using Codexa's default artwork{% else %} - you're using your own image{% endif %}{% endif %}.</p>
+            <ul class="mt-2 space-y-1 text-xs text-muted">
+              <li>• <b class="text-ink">3:2 ratio</b> - 1200×800 px recommended (minimum 600×400)</li>
+              <li>• JPG, PNG or WebP, up to 5 MB - we crop to 3:2 from the centre and optimise it</li>
+              <li>• Keep text large and away from the edges; avoid tiny screenshots</li>
+              <li>• No image? We'll use Codexa's default artwork with your item's name</li>
+            </ul>
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <input type="file" name="thumbnail" id="id_thumbnail" accept="image/jpeg,image/png,image/webp" data-card-input>
+              {% if product.thumbnail and not product.cover_is_generated %}<label class="!mb-0 inline-flex items-center gap-2 text-xs font-normal text-muted"><input type="checkbox" name="thumbnail-clear" data-card-clear> Remove my image and use the default artwork</label>{% endif %}
+            </div>
+            {% for e in form.thumbnail.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+      </div>
+      {% include "dashboard/vendor/_field.html" with f=form.preview_image %}
+      {% include "dashboard/vendor/_field.html" with f=form.demo_url %}
+      {% include "dashboard/vendor/_field.html" with f=form.video_url %}
+      <div class="field sm:col-span-2"><label>Screenshots</label><input type="file" name="screenshots" accept="image/*" multiple><span class="helptext">Add up to 20 images for the gallery on your item page.</span></div>
+    </div>
+    {% if media %}<div class="mt-2 flex flex-wrap gap-3">{% for m in media %}<div class="relative">{% if m.image %}<img src="{{ m.image.url }}" class="h-20 w-28 rounded-lg object-cover" alt="">{% endif %}<button form="del-{{ m.pk }}" class="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-rose-500 text-xs text-white" aria-label="Delete">✕</button></div>{% endfor %}</div>{% endif %}
+  </section>
+  <section class="card card-pad"><h2 class="font-semibold">Pricing</h2>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-3">
+      <div class="field sm:col-span-3"><label class="!flex items-center gap-2">{{ form.is_free }} Offer this item for free</label></div>
+      {% include "dashboard/vendor/_field.html" with f=form.price %}
+      {% include "dashboard/vendor/_field.html" with f=form.sale_price %}
+      {% include "dashboard/vendor/_field.html" with f=form.sale_ends_at %}
+    </div>
+    <p class="text-xs text-muted">Prices are in USD. Buyers can pay in KES, EUR, GBP and more at live rates. Extended licence prices are configured below after saving.</p>
+  </section>
+  <section class="card card-pad"><h2 class="font-semibold">Features & compatibility</h2>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2">
+      {% include "dashboard/vendor/_field.html" with f=form.features %}
+      {% include "dashboard/vendor/_field.html" with f=form.requirements %}
+      {% include "dashboard/vendor/_field.html" with f=form.languages %}
+      {% include "dashboard/vendor/_field.html" with f=form.frameworks %}
+      {% include "dashboard/vendor/_field.html" with f=form.platforms %}
+      {% include "dashboard/vendor/_field.html" with f=form.compatible_with %}
+      {% include "dashboard/vendor/_field.html" with f=form.dependencies cls="sm:col-span-2" %}
+    </div>
+  </section>
+  <section class="card card-pad"><h2 class="font-semibold">Documentation & support</h2>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2">
+      {% include "dashboard/vendor/_field.html" with f=form.documentation_url %}
+      {% include "dashboard/vendor/_field.html" with f=form.support_months %}
+      <div class="sm:col-span-2 rounded-xl bg-raised/60 p-3 text-xs text-muted">
+        <b class="text-ink">Support licence.</b> Buyers can extend support at checkout or renew it later. You keep 60% of support sales, the same as item sales.
+        Leave the percentages empty to use the Codexa defaults ({{ marketplace.support_extension_percent|floatformat:"-2" }}% to extend at purchase, {{ marketplace.support_renewal_percent|floatformat:"-2" }}% to renew later, of the licence price).
+      </div>
+      {% include "dashboard/vendor/_field.html" with f=form.support_extension_months %}
+      {% include "dashboard/vendor/_field.html" with f=form.support_extension_percent %}
+      {% include "dashboard/vendor/_field.html" with f=form.support_renewal_percent %}
+      {% include "dashboard/vendor/_field.html" with f=form.installation_instructions cls="sm:col-span-2" %}
+      {% include "dashboard/vendor/_field.html" with f=form.support_terms cls="sm:col-span-2" %}
+    </div>
+  </section>
+  <details class="card card-pad"><summary class="cursor-pointer font-semibold">SEO (optional)</summary>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2">{% include "dashboard/vendor/_field.html" with f=form.seo_title %}{% include "dashboard/vendor/_field.html" with f=form.seo_description %}</div>
+  </details>
+  <div class="sticky bottom-4 z-10 flex justify-end"><button type="submit" class="!w-auto shadow-glow">{% if product %}Save changes{% else %}Save & continue to files →{% endif %}</button></div>
+</form>
+</div>
+{% for m in media %}<form id="del-{{ m.pk }}" method="post" action="{% url 'dashboard:vendor_media_delete' product.pk m.pk %}">{% csrf_token %}</form>{% endfor %}
+
+{% if product %}
+<section class="card card-pad mt-6"><h2 class="font-semibold">Licences & pricing</h2><p class="mt-1 text-sm text-muted">Choose which licences you offer. Leave price blank to use the marketplace multiplier.</p>
+  <form method="post" action="{% url 'dashboard:vendor_licences' product.pk %}" class="mt-4 space-y-3">{% csrf_token %}
+    {% for r in licence_form.rows %}
+    <div class="flex flex-wrap items-start gap-3 rounded-xl border border-line p-3">
+      <label class="flex min-w-[160px] items-center gap-2 pt-2 text-sm font-medium">{{ r.enabled }} {{ r.lt.name }}</label>
+      <div class="min-w-[140px] flex-1">{{ r.price }}<span class="text-xs text-muted">{{ r.price.label }}</span></div>
+      {% if r.quota %}<div class="min-w-[140px] flex-1">{{ r.quota }}<span class="text-xs text-muted">{{ r.quota.label }}</span></div><div class="min-w-[120px] flex-1">{{ r.rate }}<span class="text-xs text-muted">{{ r.rate.label }}</span></div>{% endif %}
+    </div>
+    {% endfor %}
+    <button class="btn-ghost">Save licences</button>
+  </form>
+</section>
+<section class="card card-pad mt-6"><div class="flex items-center justify-between"><h2 class="font-semibold">Versions & files</h2><a href="{% url 'dashboard:vendor_version_new' product.pk %}" class="btn-ghost !py-1.5">+ New version</a></div>
+  <div class="mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Version</th><th>Type</th><th>Status</th><th>Files & code review</th><th>Docs</th><th>Date</th></tr></thead><tbody>
+  {% for v in versions %}<tr><td class="font-mono">v{{ v.version }}{% if v.is_current %} <span class="chip chip-active !py-0">Live</span>{% endif %}</td><td>{{ v.get_release_type_display }}</td><td>{% status_badge v.status %}</td>
+    <td>{% for f in v.files.all %}<div class="flex flex-wrap items-center gap-2 text-xs"><span class="max-w-[160px] truncate">{{ f.original_name }}</span><span class="text-muted">{{ f.size|filesize }}</span>{% status_badge f.scan_status f.get_scan_status_display %}
+      {% with r=reports|get_item:f.pk %}{% if r %}<a href="{% url 'ai:code_report' f.pk %}" class="chip !py-0 {% if r.grade in 'AB' %}!text-emerald-600{% elif r.grade %}!text-amber-600{% endif %}">Review {{ r.grade|default:r.get_status_display }}{% if r.score is not None %} · {{ r.score }}{% endif %}</a>{% endif %}{% endwith %}</div>{% endfor %}</td>
+    <td>{% if v.generated_docs %}<span class="text-xs text-emerald-600">✓ {% if v.generated_docs_by_ai %}AI{% else %}auto{% endif %}</span>{% endif %}<form method="post" action="{% url 'ai:regenerate_docs' v.pk %}" class="inline">{% csrf_token %}<button class="ml-1 text-xs text-brand-600">{% if v.generated_docs %}Regenerate{% else %}Generate{% endif %}</button></form></td>
+    <td class="text-xs text-muted">{{ v.created_at|date:"M j, Y" }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-muted">No files uploaded yet.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="mt-2 text-xs text-muted">Every package gets an automated code review (secrets, injection risks, dependency advisories, hygiene) and generated installation docs. Fix issues before submitting - reviewers see the same report.</p>
+</section>
+
+<section class="card card-pad mt-6" id="compatibility"><h2 class="font-semibold">Compatibility</h2>
+  <p class="mt-1 text-sm text-muted">Buyers check their versions against this. Rows marked <i>detected</i> came from your package; saving makes them yours. Use Composer/npm syntax: <code class="font-mono text-xs">^8.1</code>, <code class="font-mono text-xs">&gt;=6.3</code>, <code class="font-mono text-xs">^10.0 || ^11.0</code>.</p>
+  <form method="post" action="{% url 'dashboard:vendor_compatibility' product.pk %}" class="mt-4 space-y-2" data-compat-editor>{% csrf_token %}
+    {% for c in compat_rows %}{% include "dashboard/vendor/_compat_row.html" with c=c %}{% endfor %}
+    {% include "dashboard/vendor/_compat_row.html" with c=None %}
+    <div class="flex gap-2"><button type="button" class="btn-ghost !py-1.5 text-xs" data-compat-add>+ Add technology</button><button class="btn-primary !py-1.5 text-xs">Save compatibility</button></div>
+  </form>
+</section>
+
+<section class="card card-pad mt-6" id="translations"><h2 class="font-semibold">Translations</h2>
+  <p class="mt-1 text-sm text-muted">Shown to shoppers browsing in that language. Machine translations are labelled until you edit them.</p>
+  <form method="post" action="{% url 'ai:translate' product.pk %}" class="mt-3 flex flex-wrap items-center gap-3 text-sm">{% csrf_token %}{% for code, name in other_languages %}<label class="flex items-center gap-1.5"><input type="checkbox" name="languages" value="{{ code }}" class="accent-brand" checked> {{ name }}</label>{% endfor %}<button class="btn-ghost !py-1.5 text-xs" {% if not ai_available %}disabled title="Needs AI configured"{% endif %}>✦ Translate with AI</button></form>
+  <div class="mt-4 space-y-3">{% for code, name in other_languages %}{% with t=translations|get_item:code %}
+    <details class="rounded-xl border border-line p-3" {% if t %}open{% endif %}><summary class="cursor-pointer text-sm font-medium">{{ name }} {% if t %}{% if t.is_machine %}<span class="chip !py-0 text-[11px]">machine</span>{% else %}<span class="chip !py-0 text-[11px]">edited</span>{% endif %}{% else %}<span class="text-xs text-muted">- not translated</span>{% endif %}</summary>
+      <form method="post" action="{% url 'ai:save_translation' product.pk %}" class="form-skin mt-3">{% csrf_token %}<input type="hidden" name="language" value="{{ code }}">
+        <p><label>Title</label><input name="title" value="{{ t.title|default:'' }}" maxlength="150"></p>
+        <p><label>Short description</label><input name="short_description" value="{{ t.short_description|default:'' }}" maxlength="280"></p>
+        <p><label>Description (HTML)</label><textarea name="description" rows="5">{{ t.description|default:'' }}</textarea></p>
+        <div class="flex gap-2"><button type="submit" class="!w-auto">Save {{ name }}</button>{% if t %}<button type="submit" name="delete" value="1" class="!w-auto !bg-none !bg-raised !text-rose-600">Remove</button>{% endif %}</div>
+      </form></details>{% endwith %}{% endfor %}</div>
+</section>
+
+<section class="card card-pad mt-6"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">Live sandbox demos</h2><p class="text-sm text-muted">{% if sandbox and sandbox.is_enabled %}On - {{ sandbox.launches }} launches so far.{% else %}Let shoppers try a private, temporary copy before buying.{% endif %}</p></div><a href="{% url 'sandboxes:configure' product.pk %}" class="btn-ghost">Configure</a></div></section>
+{% if reviews_history %}<section class="card card-pad mt-6"><h2 class="font-semibold">Review history</h2><ul class="mt-3 space-y-3 text-sm">{% for r in reviews_history %}<li class="border-l-2 {% if r.decision == 'approved' %}border-emerald-500{% else %}border-amber-500{% endif %} pl-3"><b>{{ r.get_decision_display }}</b> <span class="text-xs text-muted">{{ r.created_at|date:"M j, Y" }}</span>{% if r.notes %}<p class="mt-1 text-muted">{{ r.notes|linebreaksbr }}</p>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+<div class="mt-6 flex justify-end"><form method="post" action="{% url 'dashboard:vendor_product_archive' product.pk %}" onsubmit="return confirm('Archive this item? It will be hidden from the marketplace; buyers keep their downloads.')">{% csrf_token %}<button class="btn-danger">Archive item</button></form></div>
+{% endif %}
+<script>
+(function () {
+  const box = document.querySelector("[data-card-image]"); if (!box) return;
+  const input = box.querySelector("[data-card-input]"), clear = box.querySelector("[data-card-clear]");
+  const note = document.createElement("p"); note.className = "mt-2 text-xs"; input.closest("div").after(note);
+  input.addEventListener("change", () => {
+    const f = input.files[0]; note.textContent = ""; note.className = "mt-2 text-xs";
+    if (!f) return;
+    if (clear) clear.checked = false;
+    if (f.size > 5 * 1024 * 1024) { note.textContent = "This file is over 5 MB - please use a smaller image."; note.classList.add("text-rose-500"); return; }
+    const probe = new Image();
+    probe.onload = () => {
+      const w = probe.naturalWidth, h = probe.naturalHeight;
+      if (w < 600 || h < 400) { note.textContent = `Your image is ${w}×${h}. Use at least 600×400.`; note.classList.add("text-rose-500"); }
+      else if (Math.abs(w / h - 1.5) > 0.05) { note.textContent = `Not 3:2 (${w}×${h}) - the live preview shows how it will be cropped.`; note.classList.add("text-amber-600"); }
+      else { note.textContent = `${w}×${h} - perfect fit.`; note.classList.add("text-emerald-600"); }
+      URL.revokeObjectURL(probe.src);
+    };
+    probe.src = URL.createObjectURL(f);
+  });
+  if (clear) clear.addEventListener("change", () => { if (clear.checked) { input.value = ""; note.className = "mt-2 text-xs text-muted"; note.textContent = "Default artwork will be generated when you save."; } else note.textContent = ""; });
+})();
+</script>
+{% endblock %}

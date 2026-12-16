@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Your sandbox: {{ product.title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl px-4 py-12">
+  <a href="{{ product.get_absolute_url }}" class="text-sm text-muted hover:text-ink">← {{ product.title }}</a>
+  <div class="card card-pad mt-4">
+    {% if s.status == "ready" and s.seconds_left %}
+      <div class="flex items-center justify-between gap-3"><h1 class="font-display text-2xl font-semibold">Your private demo is ready</h1><span class="chip chip-active" data-countdown="{{ s.seconds_left }}">{{ s.seconds_left }}s</span></div>
+      <p class="mt-1 text-sm text-muted">This sandbox is yours alone and is deleted automatically when the timer ends. Don't enter real personal or payment data.</p>
+      <dl class="mt-5 space-y-2 rounded-2xl bg-raised p-4 text-sm">
+        <div class="flex flex-wrap justify-between gap-2"><dt class="text-muted">URL</dt><dd class="font-mono break-all"><a class="text-brand-600 underline" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.url }}</a></dd></div>
+        {% if s.username %}<div class="flex justify-between gap-2"><dt class="text-muted">Username</dt><dd class="font-mono">{{ s.username }} <button class="text-xs text-brand-600" data-copy="{{ s.username }}">Copy</button></dd></div>{% endif %}
+        {% if s.password %}<div class="flex justify-between gap-2"><dt class="text-muted">Password</dt><dd class="font-mono">{{ s.password }} <button class="text-xs text-brand-600" data-copy="{{ s.password }}">Copy</button></dd></div>{% endif %}
+      </dl>
+      {% if s.config.instructions %}<div class="mt-4 text-sm"><h2 class="font-semibold">Things to try</h2><p class="mt-1 whitespace-pre-line text-muted">{{ s.config.instructions }}</p></div>{% endif %}
+      <div class="mt-6 flex flex-wrap gap-2"><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer" class="btn-primary">Open sandbox ↗</a>
+        <form method="post">{% csrf_token %}<button name="action" value="end" class="btn-ghost">End now</button></form>
+        <a href="{{ product.get_absolute_url }}" class="btn-ghost">Buy this item</a></div>
+    {% else %}
+      <h1 class="font-display text-2xl font-semibold">This sandbox has ended</h1>
+      <p class="mt-1 text-sm text-muted">{% if s.status == "failed" %}It couldn't be started.{% else %}Its time ran out and it was deleted.{% endif %} You can launch another from the item page (limits apply).</p>
+      <a href="{{ product.get_absolute_url }}" class="btn-primary mt-5">Back to the item</a>
+    {% endif %}
+  </div>
+</div>
+<script>
+(function(){const el=document.querySelector('[data-countdown]');if(!el)return;let s=+el.dataset.countdown;const t=setInterval(()=>{s--;if(s<=0){clearInterval(t);location.reload();return;}el.textContent=Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s left';},1000);})();
+</script>
+{% endblock %}

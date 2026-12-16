@@ -1,0 +1,40 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}New ticket | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Open a support ticket</h1>
+<p class="mt-1 text-sm text-muted">Item questions go to the author while your support is active. Bug reports are always accepted. Billing, licensing and account questions go to Codexa.</p>
+<form method="post" enctype="multipart/form-data" class="card card-pad form-skin mt-6" data-ticket-form>{% csrf_token %}
+  <p><label>Related item</label><select name="licence"><option value="">- Account / billing (Codexa team) -</option>{% for l in licences %}<option value="{{ l.pk }}" data-support="{% if l.support_active %}active{% elif l.supported_until %}expired{% else %}none{% endif %}" data-until="{{ l.supported_until|date:'M j, Y' }}" data-renew="{% if l.can_renew_support %}{% url 'orders:renew_support' l.key %}{% endif %}" data-renew-label="Renew {{ l.product.support_extension_months }} months · {% price l.support_renewal_price %}" {% if preselect == l.pk|stringformat:"s" %}selected{% endif %}>{{ l.product.title }} ({{ l.licence_type }}){% if l.support_active %} - supported until {{ l.supported_until|date:"M j, Y" }}{% elif l.supported_until %} - support expired{% else %} - unsupported{% endif %}</option>{% endfor %}</select></p>
+  <div class="mb-4 hidden rounded-xl border p-3 text-sm" data-support-note></div>
+  <div class="grid gap-x-4 sm:grid-cols-2"><p><label>Category</label><select name="category">{% for k, v in categories %}<option value="{{ k }}" {% if posted.category == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></p><p><label>Priority</label><select name="priority">{% for k, v in priorities %}<option value="{{ k }}" {% if posted.priority == k or not posted.priority and k == "normal" %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></p></div>
+  <p><label>Subject</label><input name="subject" required maxlength="200" value="{{ posted.subject|default:'' }}"></p>
+  <p><label>Describe the issue</label><textarea name="body" rows="7" required placeholder="Steps to reproduce, error messages, PHP/Node version, URL…">{{ posted.body|default:'' }}</textarea></p>
+  <p><label>Attachment (optional)</label><input type="file" name="attachment"></p>
+  <button type="submit" class="!w-auto">Submit ticket</button>
+</form>
+{% for l in licences %}{% if l.can_renew_support %}<form method="post" action="{% url 'orders:renew_support' l.key %}" id="renew-{{ l.pk }}" class="hidden">{% csrf_token %}</form>{% endif %}{% endfor %}
+<script>
+(function () {
+  const f = document.querySelector("[data-ticket-form]"); if (!f) return;
+  const lic = f.querySelector("[name=licence]"), cat = f.querySelector("[name=category]"), note = f.querySelector("[data-support-note]"), btn = f.querySelector("[type=submit]");
+  const NEEDS = ["technical", "customization", "other"], CODEXA = ["billing", "account", "licensing"];
+  function sync() {
+    const o = lic.selectedOptions[0], s = o.dataset.support, c = cat.value;
+    let html = "", tone = "", block = false;
+    if (!o.value || CODEXA.includes(c)) { html = "This ticket goes to the <b>Codexa team</b>."; tone = "border-line"; }
+    else if (s === "active") { html = "✓ Support active until <b>" + o.dataset.until + "</b> - the author will reply."; tone = "border-emerald-500/40 bg-emerald-500/10"; }
+    else if (c === "bug") { html = "Support has ended, but bug reports are always accepted by the author."; tone = "border-line"; }
+    else {
+      block = NEEDS.includes(c);
+      html = (s === "expired" ? "Your support ended on <b>" + o.dataset.until + "</b>." : "This item doesn't include author support.") + " Choose <i>Bug report</i>, or renew support to ask the author.";
+      if (o.dataset.renew) html += ' <button type="submit" form="renew-' + o.value + '" class="font-semibold text-brand-600 underline">' + o.dataset.renewLabel + "</button>";
+      tone = "border-amber-400/40 bg-amber-400/10";
+    }
+    note.className = "mb-4 rounded-xl border p-3 text-sm " + tone; note.innerHTML = html; note.hidden = false;
+    btn.disabled = block;
+  }
+  lic.addEventListener("change", sync); cat.addEventListener("change", sync); sync();
+})();
+</script>
+{% endblock %}

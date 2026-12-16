@@ -1,0 +1,26 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Update centre | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Update centre</h1>
+<p class="mt-1 text-sm text-muted">{% if pending %}{{ pending }} item{{ pending|pluralize }} {{ pending|pluralize:"has,have" }} newer versions than the one you last downloaded.{% else %}Everything you own is up to date.{% endif %} We email you when updates ship - manage that in <a class="text-brand-600 underline" href="{% url 'accounts:notifications' %}">notification settings</a>.</p>
+<div class="mt-6 space-y-3">
+{% for r in rows %}{% with l=r.licence %}
+<div class="card p-4 {% if r.security %}ring-2 ring-rose-500/40{% endif %}">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2"><a class="font-semibold hover:text-brand-600" href="{{ l.product.get_absolute_url }}">{{ l.product.title }}</a>
+        {% if r.security %}{% status_badge "failed" "Security update" %}{% elif r.newer %}{% status_badge "pending" "Update available" %}{% else %}{% status_badge "active" "Up to date" %}{% endif %}</div>
+      <p class="mt-0.5 text-xs text-muted">You have {% if r.installed %}v{{ r.installed }}{% else %}not downloaded yet{% endif %} · latest v{{ r.latest.version }} ({{ r.latest.released_at|date:"M j, Y" }}) · by {{ l.product.vendor.store_name }}</p>
+    </div>
+    <a href="{% url 'dashboard:licence' l.key %}" class="{% if r.newer %}btn-primary{% else %}btn-ghost{% endif %} !py-2">{% if r.newer %}Get v{{ r.latest.version }}{% else %}Downloads{% endif %}</a>
+  </div>
+  {% if r.newer %}
+  <details class="mt-3 text-sm" {% if r.security %}open{% endif %}><summary class="cursor-pointer text-muted">What changed ({{ r.newer|length }} release{{ r.newer|length|pluralize }})</summary>
+    <ol class="mt-2 space-y-3 border-l border-line pl-4">{% for v in r.newer %}<li><span class="font-mono font-semibold">v{{ v.version }}</span> <span class="text-xs text-muted">{{ v.get_release_type_display }} · {{ v.released_at|date:"M j" }}</span>{% if v.release_notes %}<pre class="mt-1 whitespace-pre-wrap font-sans text-xs text-muted">{{ v.release_notes }}</pre>{% endif %}{% if v.compatibility_notes %}<p class="mt-1 text-xs text-amber-600">Compatibility: {{ v.compatibility_notes }}</p>{% endif %}</li>{% endfor %}</ol>
+  </details>
+  {% endif %}
+</div>
+{% endwith %}{% empty %}{% include "partials/empty.html" with title="No downloadable items yet" text="Items you buy appear here with their update history." url="/browse/" cta="Browse items" %}{% endfor %}
+</div>
+{% endblock %}

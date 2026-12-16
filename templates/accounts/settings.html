@@ -1,0 +1,96 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Settings | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Settings</h1>
+<div class="mt-4 flex gap-1 overflow-x-auto border-b border-line scrollbar-none">
+  <a href="{% url 'accounts:settings' %}" class="tab-btn {% if tab == 'profile' %}tab-active{% endif %}">Profile</a>
+  <a href="{% url 'accounts:notifications' %}" class="tab-btn {% if tab == 'notifications' %}tab-active{% endif %}">Notifications</a>
+  <a href="{% url 'accounts:security' %}" class="tab-btn {% if tab == 'security' %}tab-active{% endif %}">Security</a>
+  <a href="{% url 'accounts:phone' %}" class="tab-btn {% if tab == 'phone' %}tab-active{% endif %}">Phone</a>
+  <a href="{% url 'accounts:api_keys' %}" class="tab-btn {% if tab == 'api' %}tab-active{% endif %}">API keys</a>
+  <a href="{% url 'core:privacy_center' %}" class="tab-btn">Privacy</a>
+  <a href="{% url 'accounts:deactivate' %}" class="tab-btn {% if tab == 'deactivate' %}tab-active{% endif %}">Close account</a>
+</div>
+
+{% if tab == "profile" %}
+<form method="post" enctype="multipart/form-data" class="card card-pad form-skin mt-6">{% csrf_token %}
+  <div class="grid gap-x-4 sm:grid-cols-2">{% for f in form %}{% if f.name == "marketing_consent" %}<label class="field flex items-center gap-2 text-sm sm:col-span-2">{{ f }} I'd like to receive product news and offers by email</label>{% else %}{% include "dashboard/vendor/_field.html" %}{% endif %}{% endfor %}</div>
+  <p class="text-xs text-muted">Email: {{ user.email }} · <a class="text-brand-600 underline" href="{% url 'account_email' %}">Manage email addresses</a> · <a class="text-brand-600 underline" href="{% url 'account_change_password' %}">Change password</a></p>
+  <button type="submit" class="!mt-5 !w-auto">Save profile</button>
+</form>
+
+{% elif tab == "notifications" %}
+<form method="post" class="card card-pad mt-6">{% csrf_token %}
+  <div class="grid gap-3 sm:grid-cols-2">{% for f in form %}<label class="flex items-center gap-3 rounded-xl border border-line p-3 text-sm">{{ f }} {{ f.label }}</label>{% endfor %}</div>
+  <button class="btn-primary mt-5">Save preferences</button>
+</form>
+
+{% elif tab == "security" %}
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  <div class="card card-pad"><h2 class="font-semibold">Two-factor authentication</h2><p class="mt-1 text-sm text-muted">{% if has_totp %}<span class="text-emerald-600">Enabled</span> - your account requires an authenticator code at sign-in.{% else %}Protect your account and earnings with an authenticator app.{% endif %}</p><a href="{% url 'mfa_index' %}" class="btn-primary mt-4">{% if has_totp %}Manage 2FA{% else %}Enable 2FA{% endif %}</a></div>
+  <div class="card card-pad"><h2 class="font-semibold">Sessions</h2><p class="mt-1 text-sm text-muted">Signed in somewhere you don't recognise? Sign out everywhere instantly.</p><form method="post" class="mt-4">{% csrf_token %}<button name="action" value="logout_all" class="btn-danger">Sign out of all devices</button></form></div>
+  <div class="card card-pad"><h2 class="font-semibold">Password & sign-in</h2><div class="mt-3 flex flex-wrap gap-2"><a class="btn-ghost" href="{% url 'account_change_password' %}">Change password</a><a class="btn-ghost" href="{% url 'socialaccount_connections' %}">Connected accounts (Google)</a></div></div>
+  <div class="card card-pad"><h2 class="font-semibold">Recent account activity</h2><ul class="mt-3 space-y-1.5 text-sm">{% for a in recent %}<li class="flex justify-between gap-2"><span class="font-mono text-xs">{{ a.action }}</span><span class="text-xs text-muted">{{ a.created_at|date:"M j H:i" }} · {{ a.ip_address|default:"" }}</span></li>{% empty %}<li class="text-muted">No activity recorded.</li>{% endfor %}</ul></div>
+</div>
+
+{% elif tab == "phone" %}
+<div class="card card-pad mt-6 max-w-lg">
+  {% if user.phone_verified %}<p class="mb-4 text-sm">Verified number: <b>{{ user.phone }}</b> ✓</p>{% endif %}
+  {% if step == "verify" %}
+  <form method="post" class="form-skin">{% csrf_token %}<p><label>Enter the 6-digit code</label>{{ code_form.code }}</p><button type="submit" class="!w-auto">Verify</button></form>
+  {% else %}
+  <form method="post" class="form-skin">{% csrf_token %}<p><label>Phone number</label>{{ form.phone }}<span class="helptext">{{ form.phone.help_text }}</span>{{ form.phone.errors }}</p><button type="submit" class="!w-auto">Send code</button></form>
+  {% endif %}
+</div>
+
+{% elif tab == "api" %}
+{% if new_key %}<div class="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4"><p class="text-sm font-semibold">Copy your new API key now - it won't be shown again.</p><div class="mt-2 flex flex-wrap items-center gap-2"><code class="break-all rounded-lg bg-surface px-3 py-2 font-mono text-xs">{{ new_key }}</code><button class="btn-ghost !py-1.5" data-copy="{{ new_key }}">Copy</button></div></div>{% endif %}
+<div class="mt-6 grid gap-4 lg:grid-cols-[1fr_340px]">
+  <div class="card overflow-x-auto"><table class="tbl"><thead><tr><th>Name</th><th>Key</th><th>Scopes</th><th>Last used</th><th></th></tr></thead><tbody>{% for k in keys %}<tr><td>{{ k.name }}</td><td class="font-mono text-xs">{{ k.prefix }}…</td><td class="text-xs">{{ k.scopes|join:", " }}</td><td class="text-xs text-muted">{{ k.last_used_at|date:"M j"|default:"never" }}</td><td><form method="post">{% csrf_token %}<button name="revoke" value="{{ k.pk }}" class="text-xs text-rose-500">Revoke</button></form></td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">No API keys.</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" class="card card-pad">{% csrf_token %}<input type="hidden" name="action" value="create_key"><h2 class="font-semibold">Create key</h2><input name="name" placeholder="e.g. My WordPress plugin" class="mt-3 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"><div class="mt-3 space-y-1.5 text-sm">{% for code, label in scopes %}<label class="flex items-center gap-2"><input type="checkbox" name="scopes" value="{{ code }}" class="accent-brand"> {{ label }}</label>{% endfor %}</div><button class="btn-primary mt-4 w-full">Create API key</button><a href="{% url 'api:docs' %}" class="mt-2 block text-center text-xs text-brand-600">API documentation →</a></form>
+</div>
+
+<h2 class="mt-10 font-display text-xl font-semibold">Webhooks</h2>
+<p class="mt-1 text-sm text-muted">We POST signed JSON to your server when things happen. Verify the <code class="font-mono text-xs">X-Codexa-Signature</code> header - see the <a class="text-brand-600 underline" href="{% url 'api:docs' %}#webhooks">docs</a>. Failed deliveries retry for ~1 day.</p>
+<div class="mt-4 grid gap-4 lg:grid-cols-[1fr_340px]">
+  <div class="space-y-3">
+    {% for ep in endpoints %}
+    <div class="card p-4">
+      <div class="flex flex-wrap items-center gap-2"><span class="break-all font-mono text-sm">{{ ep.url }}</span>{% if ep.is_active %}{% status_badge "active" %}{% else %}{% status_badge "disabled" "Disabled" %}{% endif %}</div>
+      {% if ep.description %}<p class="text-xs text-muted">{{ ep.description }}</p>{% endif %}
+      {% if ep.disabled_reason %}<p class="mt-1 text-xs text-rose-500">{{ ep.disabled_reason }}</p>{% endif %}
+      <div class="mt-2 flex flex-wrap gap-1">{% for e in ep.events %}<span class="chip !py-0 font-mono text-[11px]">{{ e }}</span>{% endfor %}</div>
+      <details class="mt-2 text-xs"><summary class="cursor-pointer text-muted">Signing secret</summary><div class="mt-1 flex items-center gap-2"><code class="break-all font-mono">{{ ep.secret }}</code><button type="button" class="text-brand-600" data-copy="{{ ep.secret }}">Copy</button></div></details>
+      <form method="post" class="mt-3 flex flex-wrap gap-2">{% csrf_token %}<input type="hidden" name="endpoint" value="{{ ep.pk }}">
+        <button name="action" value="test_endpoint" class="chip">Send test ping</button>
+        <button name="action" value="toggle_endpoint" class="chip">{% if ep.is_active %}Disable{% else %}Re-enable{% endif %}</button>
+        <button name="action" value="rotate_secret" class="chip" onclick="return confirm('Rotate the signing secret? Your server must use the new one.')">Rotate secret</button>
+        <button name="action" value="delete_endpoint" class="chip text-rose-500" onclick="return confirm('Delete this endpoint?')">Delete</button>
+      </form>
+    </div>
+    {% empty %}<div class="card p-6 text-center text-sm text-muted">No webhook endpoints yet.</div>{% endfor %}
+    {% if deliveries %}
+    <div class="card overflow-x-auto"><table class="tbl"><thead><tr><th>Event</th><th>Endpoint</th><th>Status</th><th>Attempts</th><th>When</th></tr></thead><tbody>
+      {% for d in deliveries %}<tr><td class="font-mono text-xs">{{ d.event }}</td><td class="max-w-[180px] truncate text-xs">{{ d.endpoint.url }}</td><td>{% if d.delivered %}{% status_badge "succeeded" d.status_code|stringformat:"s" %}{% elif d.next_attempt_at %}{% status_badge "pending" "Retrying" %}{% else %}{% status_badge "failed" "Failed" %}{% endif %}</td><td>{{ d.attempts }}</td><td class="text-xs text-muted">{{ d.created_at|timesince }} ago</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% endif %}
+  </div>
+  <form method="post" class="card card-pad h-fit">{% csrf_token %}<input type="hidden" name="action" value="create_endpoint">
+    <h3 class="font-semibold">Add endpoint</h3>
+    <input name="url" type="url" required placeholder="https://your-server.com/codexa/webhook" class="mt-3 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+    <input name="description" placeholder="Description (optional)" class="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+    <div class="mt-3 space-y-1.5 text-sm">{% for code, label in webhook_events %}<label class="flex items-start gap-2"><input type="checkbox" name="events" value="{{ code }}" class="mt-1 accent-brand" checked><span><span class="font-mono text-xs">{{ code }}</span><span class="block text-xs text-muted">{{ label }}</span></span></label>{% endfor %}</div>
+    <button class="btn-primary mt-4 w-full">Add endpoint</button>
+  </form>
+</div>
+
+{% elif tab == "deactivate" %}
+<form method="post" class="card card-pad form-skin mt-6 max-w-xl">{% csrf_token %}
+  <p class="text-sm text-muted">Deactivating hides your profile and signs you out. Deleting anonymises your personal data. Orders, invoices and licences are retained for legal and tax purposes (Kenya Data Protection Act 2019 / KRA record-keeping), but are no longer linked to your identity.</p>
+  <div class="mt-4 space-y-2 text-sm">{% for r in form.action %}<label class="flex items-center gap-2">{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}</div>
+  <p class="mt-4"><label>{{ form.confirm.help_text }}</label>{{ form.confirm }}{{ form.confirm.errors }}</p>
+  <button type="submit" class="!w-auto !bg-none !bg-rose-600">Continue</button>
+</form>
+{% endif %}
+{% endblock %}

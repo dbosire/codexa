@@ -1,0 +1,150 @@
+{% load codexa %}
+{# Live preview of how buyers will see this item: the marketplace card (image + texts) and the item-page summary. #}
+<aside class="mb-6 xl:order-2 xl:mb-0 xl:self-stretch" aria-label="Live preview">
+  <div class="xl:sticky xl:top-24" data-live-preview data-pk="{{ product.pk|default:0 }}" data-store="{{ request.vendor.store_name }}"
+       data-has-image="{% if product.thumbnail and not product.cover_is_generated %}1{% endif %}">
+    <div class="flex items-center justify-between">
+      <p class="eyebrow">Live preview</p>
+      <div class="inline-flex rounded-full border border-line bg-surface p-0.5 text-[11px] font-medium" role="tablist">
+        <button type="button" class="rounded-full px-2.5 py-1" data-pv-tab="card" aria-selected="true">Card</button>
+        <button type="button" class="rounded-full px-2.5 py-1 text-muted" data-pv-tab="page" aria-selected="false">Item page</button>
+      </div>
+    </div>
+    <p class="mt-1 text-xs text-muted">Updates as you type - this is what buyers see.</p>
+
+    {# --- Marketplace card ------------------------------------------------ #}
+    <div class="mx-auto mt-4 max-w-sm" data-pv-panel="card">
+      <article class="pcard !transform-none">
+        <div class="pcard-media relative">
+          <img data-pv-img src="{% if product.thumbnail and not product.cover_is_generated %}{{ product.thumbnail.url }}{% endif %}" alt="" class="{% if not product.thumbnail or product.cover_is_generated %}hidden{% endif %}">
+          {# Replica of Codexa's default artwork, rendered live from the title and category #}
+          <div data-pv-art class="pv-art absolute inset-0 {% if product.thumbnail and not product.cover_is_generated %}hidden{% endif %}">
+            <div class="pv-art-glow"></div><div class="pv-art-grid"></div>
+            <div class="relative px-[7%] pt-[7%]">
+              <p class="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[.12em] text-white/55"><span class="pv-dot h-1.5 w-1.5 rounded-full"></span>Codexa<span data-pv-art-label></span></p>
+              <p data-pv-art-name class="mt-2 truncate font-display text-[26px] font-semibold leading-none tracking-[-0.03em] text-white"></p>
+              <p data-pv-art-sub class="serif mt-1 truncate text-[12px] text-white/60"></p>
+            </div>
+            <div class="pv-art-window"><span></span><span></span><span></span><i></i></div>
+          </div>
+          <span data-pv-badge class="pill absolute left-2.5 top-2.5 hidden"></span>
+        </div>
+        <div class="flex flex-1 flex-col px-4 pb-4 pt-3.5">
+          <div class="flex items-center gap-2 text-muted">
+            <span data-pv-type class="type-tag hidden shrink-0"></span><span data-pv-type-sep class="hidden text-line">/</span>
+            <span data-pv-cat class="truncate text-xs">Category</span>
+          </div>
+          <h3 data-pv-title class="mt-1.5 line-clamp-2 text-[15px] font-medium leading-snug tracking-[-0.01em]"></h3>
+          <p class="mt-1 truncate text-xs text-muted">by <span class="text-ink/80">{{ request.vendor.store_name }}</span></p>
+          <p data-pv-chips class="mt-2.5 hidden flex-wrap gap-1.5 text-[11px] text-muted"></p>
+          <div class="mt-auto pt-4"><div class="flex items-end justify-between gap-3 border-t border-line/70 pt-3.5">
+            <div class="text-xs text-muted">
+              {% if product.rating_count %}<span class="inline-flex items-center gap-1">{% stars product.rating_avg "h-3.5 w-3.5" %} <span class="tabular">({{ product.rating_count }})</span></span>{% else %}<span>New release</span>{% endif %}
+              <div class="mt-0.5 tabular">{{ product.sales_count|default:0 }} sale{{ product.sales_count|default:0|pluralize }}</div>
+            </div>
+            <div class="text-right">
+              <div data-pv-was class="hidden text-xs text-muted line-through tabular"></div>
+              <div data-pv-price class="font-display text-lg font-semibold tracking-[-0.02em] tabular"></div>
+            </div>
+          </div></div>
+        </div>
+      </article>
+      <p data-pv-imgnote class="mt-2 text-center text-[11px] text-muted"></p>
+    </div>
+
+    {# --- Item page summary ----------------------------------------------- #}
+    <div class="mt-4 hidden" data-pv-panel="page">
+      <div class="card overflow-hidden">
+        <div class="border-b border-line px-4 py-3 text-[11px] text-muted">Home / <span data-pv-crumb>Category</span></div>
+        <div class="p-4">
+          <h3 data-pv-page-title class="font-display text-xl font-semibold leading-tight tracking-[-0.02em]"></h3>
+          <p data-pv-short class="mt-2 text-sm text-muted"></p>
+          <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span class="grid h-5 w-5 place-items-center rounded-full bg-ink text-[10px] font-semibold text-canvas">{{ request.vendor.store_name|first|upper }}</span>{{ request.vendor.store_name }}
+            {% if product.rating_count %}<span>· {{ product.rating_avg|floatformat:1 }}★ ({{ product.rating_count }})</span>{% endif %}
+          </div>
+          <div class="relative mt-4 overflow-hidden rounded-xl border border-line" style="aspect-ratio:3/2" data-pv-page-media></div>
+          <div class="mt-4 flex items-center justify-between rounded-xl bg-raised/60 px-3 py-2.5">
+            <span class="text-xs text-muted">Regular licence</span>
+            <span data-pv-page-price class="font-display text-lg font-semibold tabular"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="mt-4 space-y-1.5 text-[11px] text-muted" data-pv-checks></ul>
+  </div>
+</aside>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const root = document.querySelector("[data-live-preview]"); if (!root) return;
+  const form = document.querySelector("form[enctype='multipart/form-data'].form-skin");
+  const $ = (s) => root.querySelector(s), field = (n) => form && form.querySelector(`[name="${n}"]`);
+  const ACCENTS = ["99,102,241", "16,185,129", "245,158,11", "244,63,94", "56,189,248", "167,139,250", "45,212,191"];
+  const pk = +root.dataset.pk || 0;
+  root.style.setProperty("--pv-accent", ACCENTS[pk % ACCENTS.length]);
+  const TYPES = { system: ["System", "text-emerald-700 dark:text-emerald-400"], app: ["App", "text-sky-700 dark:text-sky-400"], plugin: ["Plugin", "text-amber-700 dark:text-amber-400"] };
+  let uploadedURL = null, useDefault = !root.dataset.hasImage;
+  const money = (v) => { const n = parseFloat(v); return isNaN(n) ? "" : "$" + n.toFixed(2); };
+  const selText = (n) => { const s = field(n); return s && s.selectedOptions && s.selectedOptions[0] && s.selectedOptions[0].value ? s.selectedOptions[0].text : ""; };
+  const typeTabs = root.querySelectorAll("[data-pv-tab]");
+  typeTabs.forEach((b) => b.addEventListener("click", () => {
+    typeTabs.forEach((x) => { const on = x === b; x.setAttribute("aria-selected", on); x.classList.toggle("bg-ink", on); x.classList.toggle("text-canvas", on); x.classList.toggle("text-muted", !on); });
+    root.querySelectorAll("[data-pv-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.pvPanel !== b.dataset.pvTab));
+  }));
+  typeTabs[0].click();
+
+  function render() {
+    const title = (field("title")?.value || "").trim() || "Your item title";
+    const catFull = selText("primary_category"), parts = catFull.split(" › "), cat = parts[parts.length - 1] || "Category", top = parts[0] || "";
+    // Item type: explicit choice, else the category's default
+    let type = field("item_type")?.value || "";
+    try { if (!type) { const map = JSON.parse(document.getElementById("category-types").textContent || "{}"); type = map[field("primary_category")?.value] || ""; } } catch (e) {}
+    const isApi = field("kind")?.value === "api";
+    const [tLabel, tCls] = isApi ? ["API", "text-indigo-600 dark:text-indigo-400"] : (TYPES[type] || ["", ""]);
+    const tEl = $("[data-pv-type]"); tEl.textContent = tLabel + (type === "plugin" && field("host_platform")?.value ? " · " + selText("host_platform") : ""); tEl.className = "type-tag shrink-0 " + tCls + (tLabel ? "" : " hidden");
+    $("[data-pv-type-sep]").classList.toggle("hidden", !tLabel);
+    $("[data-pv-cat]").textContent = cat; $("[data-pv-crumb]").textContent = catFull || "Category";
+    $("[data-pv-title]").textContent = title; $("[data-pv-page-title]").textContent = title;
+    $("[data-pv-short]").textContent = (field("short_description")?.value || "").trim() || "Your short description appears here, under the title on your item page.";
+    // System chips
+    const chips = [], mods = (field("modules")?.value || "").split("\n").filter((l) => l.trim()).length;
+    if ((type === "system" || type === "app") && !isApi) { if (mods) chips.push(mods + " modules"); if (field("includes_mobile_app")?.checked) chips.push("Mobile app"); if (parseFloat(field("installation_price")?.value)) chips.push("Install service"); }
+    const ch = $("[data-pv-chips]"); ch.innerHTML = ""; chips.forEach((c) => { const s = document.createElement("span"); s.className = "rounded-md bg-raised px-1.5 py-0.5"; s.textContent = c; ch.appendChild(s); });
+    ch.classList.toggle("hidden", !chips.length); ch.classList.toggle("flex", !!chips.length);
+    // Price + badge
+    const free = field("is_free")?.checked, price = field("price")?.value, sale = field("sale_price")?.value;
+    const onSale = !free && parseFloat(sale) > 0 && parseFloat(sale) < parseFloat(price);
+    const now = free ? "Free" : (money(onSale ? sale : price) || "$0.00");
+    $("[data-pv-price]").textContent = now; $("[data-pv-page-price]").textContent = now;
+    const was = $("[data-pv-was]"); was.textContent = onSale ? money(price) : ""; was.classList.toggle("hidden", !onSale);
+    const badge = $("[data-pv-badge]"); badge.classList.toggle("hidden", !(onSale || free));
+    badge.textContent = onSale ? "Sale" : "Free"; badge.className = "pill absolute left-2.5 top-2.5 " + (onSale ? "bg-rose-600 text-white" : "pill-glass") + ((onSale || free) ? "" : " hidden");
+    // Image: uploaded file > existing vendor image > live default artwork
+    const [name, ...rest] = title.split(" - ");
+    $("[data-pv-art-name]").textContent = name; $("[data-pv-art-sub]").textContent = rest.join(" - ");
+    $("[data-pv-art-label]").textContent = top ? " · " + top : "";
+    const img = $("[data-pv-img]"), art = $("[data-pv-art]"), src = uploadedURL || (!useDefault && img.getAttribute("data-orig"));
+    if (src) img.src = src;
+    img.classList.toggle("hidden", !src); art.classList.toggle("hidden", !!src);
+    $("[data-pv-imgnote]").textContent = src ? (uploadedURL ? "Showing your new image - cropped to 3:2 when you save." : "Your card image.") : "Codexa default artwork - upload a card image in Media & previews to replace it.";
+    const pm = $("[data-pv-page-media]"); pm.innerHTML = "";
+    const copy = (src ? img : art).cloneNode(true); copy.classList.remove("hidden");
+    ["data-pv-img", "data-pv-art"].forEach((a) => copy.removeAttribute(a));
+    copy.querySelectorAll("[data-pv-art-name],[data-pv-art-sub],[data-pv-art-label]").forEach((e) => [...e.attributes].forEach((at) => at.name.startsWith("data-pv") && e.removeAttribute(at.name)));
+    if (src) copy.className = "h-full w-full object-cover";
+    pm.appendChild(copy);
+    // Quick checks
+    const checks = [[title.length >= 10 && title !== "Your item title", "Clear, descriptive title"], [title.length <= 70, "Title fits on two lines (≤ 70 characters)"],
+                    [!!(field("short_description")?.value || "").trim(), "Short description"], [!!catFull, "Category chosen"], [!!src, "Own card image (optional)"]];
+    $("[data-pv-checks]").innerHTML = checks.map(([ok, t]) => `<li class="flex items-center gap-2"><span class="grid h-4 w-4 place-items-center rounded-full text-[9px] ${ok ? "bg-emerald-500 text-white" : "border border-line"}">${ok ? "✓" : ""}</span>${t}</li>`).join("");
+  }
+  const img = $("[data-pv-img]"); img.setAttribute("data-orig", img.getAttribute("src") || "");
+  if (form) { form.addEventListener("input", render); form.addEventListener("change", render); }
+  const fileInput = form && form.querySelector("[data-card-input]"), clear = form && form.querySelector("[data-card-clear]");
+  fileInput && fileInput.addEventListener("change", () => { if (uploadedURL) URL.revokeObjectURL(uploadedURL); uploadedURL = fileInput.files[0] ? URL.createObjectURL(fileInput.files[0]) : null; render(); });
+  clear && clear.addEventListener("change", () => { useDefault = clear.checked; if (clear.checked && fileInput) { fileInput.value = ""; uploadedURL = null; } render(); });
+  render();
+});
+</script>

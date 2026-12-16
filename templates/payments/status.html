@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}Payment status | Codexa{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg px-4 py-16">
+  <div class="card card-pad text-center" {% if payment.status == "pending" or payment.status == "initiated" %}{% if payment.gateway != "bank" %}data-poll-status="{% url 'payments:status' payment.reference %}"{% endif %}{% endif %}>
+    {% if payment.status == "succeeded" %}
+      <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500 text-3xl text-white">✓</div>
+      <h1 class="mt-5 font-display text-2xl font-semibold">Payment confirmed</h1>
+      <p class="mt-2 text-sm text-muted">Receipt {{ payment.provider_receipt }}.</p>
+      {% if order %}<a href="{{ order.get_absolute_url }}" class="btn-primary mt-6">View order & downloads</a>{% else %}<a href="{% url 'dashboard:subscriptions' %}" class="btn-primary mt-6">Go to membership</a>{% endif %}
+    {% elif payment.status == "failed" or payment.status == "expired" or payment.status == "cancelled" %}
+      <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-rose-500 text-3xl text-white">!</div>
+      <h1 class="mt-5 font-display text-2xl font-semibold">Payment not completed</h1>
+      <p class="mt-2 text-sm text-muted">{{ payment.failure_reason|default:"The payment was cancelled or timed out." }}</p>
+      {% if order %}<a href="{% url 'orders:checkout' %}" class="btn-primary mt-6">Try again</a>{% endif %}
+    {% elif ctx.kind == "instructions" %}
+      <h1 class="font-display text-2xl font-semibold">{% if ctx.instructions.mode == "bank" %}Bank transfer details{% else %}Pay with M-Pesa{% endif %}</h1>
+      <dl class="mt-6 space-y-2 rounded-2xl bg-raised p-4 text-left text-sm">
+        {% for k, v in ctx.instructions.items %}{% if k != "steps" and k != "mode" %}<div class="flex justify-between gap-3"><dt class="text-muted">{{ k|title|cut:"_" }}</dt><dd class="font-mono font-semibold">{{ v }} <button type="button" class="ml-1 text-xs text-brand-600" data-copy="{{ v }}">Copy</button></dd></div>{% endif %}{% endfor %}
+      </dl>
+      <ol class="mt-5 list-decimal space-y-1 pl-5 text-left text-sm text-muted">{% for s in ctx.instructions.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+      {% if payment.gateway != "bank" %}<p class="mt-5 flex items-center justify-center gap-2 text-xs text-muted"><span class="h-2 w-2 animate-pulse rounded-full bg-brand"></span>Waiting for confirmation…</p>{% endif %}
+    {% else %}
+      <div class="relative mx-auto h-16 w-16"><span class="absolute inset-0 animate-ping rounded-full bg-emerald-500/30"></span><span class="relative grid h-16 w-16 place-items-center rounded-full bg-emerald-500 font-semibold text-white">M</span></div>
+      <h1 class="mt-5 font-display text-2xl font-semibold">Check your phone</h1>
+      <p class="mt-2 text-sm text-muted">{{ ctx.message|default:"Enter your M-Pesa PIN on the prompt sent to" }} {{ payment.phone }}</p>
+      <p class="mt-4 font-display text-xl font-semibold">{% money payment.amount payment.currency %}</p>
+      <p class="mt-5 flex items-center justify-center gap-2 text-xs text-muted"><span class="h-2 w-2 animate-pulse rounded-full bg-brand"></span>Waiting for M-Pesa confirmation. This page updates automatically.</p>
+      <p class="mt-4 text-xs text-muted">Didn't get a prompt? <a href="{% url 'orders:checkout' %}" class="text-brand-600 underline">Try again</a> or choose Paybill.</p>
+    {% endif %}
+  </div>
+  <p class="mt-4 text-center text-xs text-muted">Payment reference <span class="font-mono">{{ payment.reference }}</span></p>
+</div>
+{% endblock %}

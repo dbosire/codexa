@@ -1,0 +1,16 @@
+[Unit]
+Description=Codexa web (Gunicorn)
+After=network.target mysql.service redis-server.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/codexa
+ExecStart=/var/www/codexa/.venv/bin/gunicorn codexa.wsgi:application \
+    --bind 127.0.0.1:8001 --workers 3 --timeout 300 \
+    --access-logfile - --error-logfile -
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}{{ category.seo_title|default:category.name }} | Codexa{% endblock %}
+{% block meta_description %}{{ category.seo_description|default:category.description|default:"Browse premium items" }}{% endblock %}
+{% block content %}
+<section class="relative overflow-hidden border-b border-line">
+  <div class="hero-glow absolute inset-0"></div>
+  <div class="relative mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 2xl:px-16">
+    <nav class="flex flex-wrap items-center gap-1 text-sm text-muted" aria-label="Breadcrumb"><a href="/" class="hover:text-ink">Home</a>{% for c in breadcrumbs %}<span>/</span>{% if forloop.last %}<span class="text-ink">{{ c.name }}</span>{% else %}<a href="{{ c.get_absolute_url }}" class="hover:text-ink">{{ c.name }}</a>{% endif %}{% endfor %}</nav>
+    <div class="mt-4 flex items-center gap-4"><span class="cat-icon !h-14 !w-14 !rounded-2xl !text-xl" data-icon="{{ category.icon }}"></span><div><h1 class="font-display text-3xl font-semibold sm:text-4xl">{{ category.name }}</h1><p class="mt-1 max-w-2xl text-muted">{{ category.description }}</p></div></div>
+    {% if children %}<div class="mt-6 flex flex-wrap gap-2">{% for c in children %}<a class="chip" href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endfor %}</div>{% endif %}
+  </div>
+</section>
+{% for b in banners %}<div class="mx-auto mt-6 w-full px-4 sm:px-6 lg:px-10 2xl:px-16"><a href="{{ b.link }}" class="block rounded-2xl bg-gradient-to-r from-brand-600 to-accent p-5 text-white"><b>{{ b.title }}</b> <span class="text-white/80">{{ b.subtitle }}</span></a></div>{% endfor %}
+<div class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-10 2xl:px-16">
+  {% if featured %}<h2 class="section-title">Featured in {{ category.name }}</h2><div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{% for p in featured %}{% include "partials/product_card.html" %}{% endfor %}</div><hr class="my-10 border-line">{% endif %}
+  <div class="grid gap-8 lg:grid-cols-[260px_1fr]">
+    <aside class="lg:sticky lg:top-24 lg:self-start"><details class="card card-pad" open data-mobile-collapse><summary class="cursor-pointer font-semibold lg:hidden">Filters</summary><div class="mt-4 lg:mt-0">{% include "catalog/_filters.html" %}</div></details></aside>
+    <div>
+      <div class="mb-5 flex items-center justify-between"><p class="text-sm text-muted">{{ page.paginator.count }} items</p>
+        <form method="get" class="flex items-center gap-2">{% for k, v in request.GET.items %}{% if k != "sort" and k != "page" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}<select name="sort" onchange="this.form.submit()" class="rounded-xl border border-line bg-surface px-3 py-2 text-sm">{% for k, label in sorts %}<option value="{{ k }}" {% if sort == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
+      </div>
+      {% if page.object_list %}<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{% for p in page.object_list %}{% include "partials/product_card.html" %}{% endfor %}</div>{% include "partials/pagination.html" %}
+      {% else %}{% include "partials/empty.html" with title="No items here yet" text="Be the first to publish in this category." url="/sell/apply/" cta="Start selling" %}{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

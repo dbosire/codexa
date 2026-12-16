@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}Live preview: {{ product.title }}{% endblock %}
+{% block header %}{% endblock %}{% block footer %}{% endblock %}
+{% block body_class %}overflow-hidden{% endblock %}
+{% block content %}
+<div class="flex h-screen flex-col">
+  <div class="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+    <a href="{{ product.get_absolute_url }}" class="flex min-w-0 items-center gap-2 text-sm font-medium"><span class="text-muted">←</span><span class="truncate">{{ product.title }}</span></a>
+    <div class="mx-auto hidden gap-1 sm:flex"><button class="chip chip-active" data-device="desktop">Desktop</button><button class="chip" data-device="tablet">Tablet</button><button class="chip" data-device="mobile">Mobile</button></div>
+    <a href="{{ product.demo_url }}" target="_blank" rel="noopener" class="hidden text-sm text-muted hover:text-ink md:block">Open in new tab ↗</a>
+    <form method="post" action="{% url 'orders:add' product.slug %}">{% csrf_token %}<button name="buy_now" value="1" class="btn-primary !py-2">Buy {% price product.current_price %}</button></form>
+  </div>
+  <div class="flex flex-1 justify-center overflow-auto bg-raised p-0 sm:p-4">
+    <iframe id="preview-frame" src="{{ product.demo_url }}" title="Live demo of {{ product.title }}" class="h-full w-full rounded-none border-0 bg-white shadow-card transition-all duration-300 sm:rounded-xl" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer" loading="lazy"></iframe>
+  </div>
+</div>
+{% endblock %}

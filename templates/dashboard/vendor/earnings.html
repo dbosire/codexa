@@ -1,0 +1,138 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% load codexa %}
+{% block title %}Earnings | Codexa{% endblock %}
+{% block dash %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <h1 class="font-display text-2xl font-semibold">Earnings & payouts</h1>
+  <div class="flex items-center gap-2 text-sm">
+    <span class="text-muted">Revenue share on every sale</span>
+    <span class="inline-flex overflow-hidden rounded-full border border-line text-xs font-semibold">
+      <span class="bg-brand px-3 py-1 text-white">You {{ vendor_share|floatformat:0 }}%</span>
+      <span class="px-3 py-1 text-muted">Codexa {{ settings.default_commission_rate|floatformat:0 }}%</span>
+    </span>
+  </div>
+</div>
+
+{% if payout_problem %}
+<div class="mt-4 flex items-start gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-sm">
+  <span aria-hidden="true">⚠️</span>
+  <div><b>Payouts paused.</b> {{ payout_problem }} <a href="#payout-prefs" class="font-medium text-brand underline">Update payout preferences</a></div>
+</div>
+{% endif %}
+
+<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="kpi ring-2 ring-brand/30"><div class="kpi-label">Available to withdraw</div><div class="kpi-value">{% money balances.available %}</div></div>
+  <div class="kpi"><div class="kpi-label">Pending ({{ settings.settlement_days }}-day settlement)</div><div class="kpi-value">{% money balances.pending %}</div></div>
+  <div class="kpi"><div class="kpi-label">In progress</div><div class="kpi-value">{% money balances.in_flight %}</div></div>
+  <div class="kpi"><div class="kpi-label">Total withdrawn</div><div class="kpi-value">{% money balances.withdrawn %}</div></div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-5">
+  <div class="card card-pad lg:col-span-2">
+    <h2 class="font-semibold">Request a withdrawal</h2>
+    {% if payout_method and not payout_problem %}
+      <p class="mt-1 text-sm text-muted">Paid via <b class="text-ink">{{ payout_method.name }}</b> in {{ request.vendor.payout_currency }} · {{ payout_method.processing_time }}.
+        Minimum {% money payout_method.minimum %}{% if payout_method.max_withdrawal %}, maximum {% money payout_method.max_withdrawal %} per withdrawal{% endif %}.</p>
+      {% if quote %}
+      <dl class="mt-4 space-y-1.5 rounded-xl bg-raised/60 p-3 text-sm">
+        <div class="flex justify-between"><dt class="text-muted">Available balance</dt><dd>{% money balances.available %}</dd></div>
+        <div class="flex justify-between"><dt class="text-muted">{{ payout_method.name }} fee</dt><dd>{% if quote.fee %}−{% money quote.fee %}{% else %}Free{% endif %}</dd></div>
+        <div class="flex justify-between border-t border-line pt-1.5 font-semibold"><dt>You receive</dt><dd>{% money quote.payout quote.currency %}</dd></div>
+      </dl>
+      {% endif %}
+      <form method="post" class="mt-4">{% csrf_token %}<button class="btn-primary" {% if balances.available < payout_method.minimum %}disabled{% endif %}>Withdraw {% money balances.available %}</button></form>
+      {% if request.vendor.payout_schedule != "manual" %}<p class="mt-2 text-xs text-muted">Automatic payouts are on: {{ request.vendor.get_payout_schedule_display|lower }}.</p>{% endif %}
+    {% else %}
+      <p class="mt-1 text-sm text-muted">Set up a payout method to withdraw your earnings.</p>
+      <button class="btn-primary mt-4" disabled>Withdraw {% money balances.available %}</button>
+    {% endif %}
+    <div class="mt-6 rounded-xl bg-raised/60 p-3 text-xs text-muted">Lifetime: gross {% money balances.gross %} · Codexa share {% money balances.commission %} · your earnings {% money balances.net %}</div>
+  </div>
+
+  <form id="payout-prefs" method="post" action="{% url 'dashboard:vendor_payout_settings' %}" class="card card-pad form-skin lg:col-span-3" data-payout-form>{% csrf_token %}
+    <h2 class="font-semibold">Payout preferences</h2>
+    <p class="mt-1 text-sm text-muted">Choose how you'd like to be paid. Only methods Codexa currently supports are listed.</p>
+    {% for e in payout_form.non_field_errors %}<p class="field-error mt-2">{{ e }}</p>{% endfor %}
+
+    {% if payout_form.methods %}
+    <fieldset class="mt-4">
+      <legend class="sr-only">Payout method</legend>
+      <div class="grid gap-2 sm:grid-cols-2">
+        {% for m, fields in payout_form.method_groups %}
+        <label class="payout-card" data-currencies="{{ m.currencies }}">
+          <input type="radio" name="payout_method" value="{{ m.code }}" class="sr-only" {% if payout_form.payout_method.value == m.code %}checked{% endif %}>
+          <span class="flex items-center justify-between gap-2"><span class="font-semibold">{{ m.name }}</span>{% if m.supports_automatic %}<span class="chip !py-0 text-[11px]">Instant</span>{% endif %}</span>
+          <span class="mt-0.5 block text-xs text-muted">{{ m.description }}</span>
+          <span class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+            <span>Fee: {% if m.fee_percent or m.fee_fixed %}{% if m.fee_percent %}{{ m.fee_percent|floatformat:"-2" }}%{% endif %}{% if m.fee_percent and m.fee_fixed %} + {% endif %}{% if m.fee_fixed %}${{ m.fee_fixed|floatformat:"-2" }}{% endif %}{% else %}free{% endif %}</span>
+            <span>{{ m.processing_time }}</span>
+            <span>{{ m.currency_list|join:" · " }}</span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      {% for e in payout_form.payout_method.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </fieldset>
+
+    {% for m, fields in payout_form.method_groups %}
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2" data-method-fields="{{ m.code }}">
+      {% for f in fields %}{% include "dashboard/vendor/_field.html" %}{% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="mt-2 grid gap-x-4 sm:grid-cols-2">
+      {% with f=payout_form.payout_currency %}{% include "dashboard/vendor/_field.html" %}{% endwith %}
+    </div>
+
+    <fieldset class="mt-2">
+      <legend class="mb-2 text-[.8125rem] font-medium">Payout schedule</legend>
+      <div class="grid gap-2 sm:grid-cols-3">
+        {% for value, label in payout_form.payout_schedule.field.choices %}
+        <label class="payout-card !p-3 text-sm"><input type="radio" name="payout_schedule" value="{{ value }}" class="sr-only" {% if payout_form.payout_schedule.value == value %}checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="mt-4 grid gap-x-4 sm:grid-cols-2" data-auto-min>
+      {% with f=payout_form.auto_payout_minimum %}{% include "dashboard/vendor/_field.html" %}{% endwith %}
+    </div>
+    <button type="submit" class="!w-auto">Save payout preferences</button>
+    {% else %}
+    <p class="mt-4 rounded-xl bg-raised/60 p-3 text-sm text-muted">No payout methods are available right now. Codexa finance has been notified - please check back soon.</p>
+    {% endif %}
+  </form>
+</div>
+
+<h2 class="mt-8 font-semibold">Withdrawals</h2>
+<div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Reference</th><th>Requested</th><th>Method</th><th class="text-right">Amount</th><th class="text-right">Fee</th><th class="text-right">You receive</th><th>Status</th><th>Provider ref</th></tr></thead><tbody>
+{% for w in withdrawals %}<tr><td class="font-mono text-xs">{{ w.reference }}{% if w.is_automatic %} <span class="chip !py-0 text-[10px]">Scheduled</span>{% endif %}</td><td>{{ w.created_at|date:"M j, Y" }}</td><td>{{ w.method_name }}</td><td class="text-right">{% money w.amount %}</td><td class="text-right text-muted">{% if w.fee %}−{% money w.fee %}{% else %}-{% endif %}</td><td class="text-right">{% money w.amount_payout w.payout_currency %}</td><td>{% status_badge w.status w.get_status_display %}</td><td class="font-mono text-xs">{{ w.provider_reference|default:"-" }}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-center text-muted">No withdrawals yet.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2 class="mt-8 font-semibold">Earnings ledger</h2>
+<div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Item</th><th class="text-right">Sale (net of tax)</th><th class="text-right">Codexa {{ settings.default_commission_rate|floatformat:0 }}%</th><th class="text-right">Your {{ vendor_share|floatformat:0 }}%</th><th class="text-right">Adjust.</th><th>Status</th><th>Available</th></tr></thead><tbody>
+{% for e in earnings %}<tr><td class="max-w-[220px] truncate">{{ e.order_item.product_title }}</td><td class="text-right">{% money e.gross %}</td><td class="text-right text-muted">−{% money e.commission %}</td><td class="text-right">{% money e.net %}</td><td class="text-right {% if e.adjustments < 0 %}text-rose-500{% endif %}">{% money e.adjustments %}</td><td>{% status_badge e.status e.get_status_display %}</td><td class="text-xs text-muted">{{ e.available_at|date:"M j" }}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted">No earnings yet.</td></tr>{% endfor %}</tbody></table></div>
+<p class="mt-2 text-xs text-muted">Older sales keep the share they were sold at; vendor-specific deals agreed with Codexa may differ.</p>
+
+<script>
+(function () {
+  const form = document.querySelector("[data-payout-form]");
+  if (!form) return;
+  const currency = form.querySelector("[name=payout_currency]");
+  function sync() {
+    const picked = form.querySelector("[name=payout_method]:checked");
+    const code = picked ? picked.value : "";
+    form.querySelectorAll("[data-method-fields]").forEach(el => { el.hidden = el.dataset.methodFields !== code; });
+    if (picked && currency) {
+      const allowed = picked.closest(".payout-card").dataset.currencies.split(",").map(s => s.trim().toUpperCase());
+      [...currency.options].forEach(o => { o.hidden = o.disabled = !allowed.includes(o.value); });
+      if (!allowed.includes(currency.value)) currency.value = allowed[0];
+    }
+    const sched = form.querySelector("[name=payout_schedule]:checked");
+    const auto = form.querySelector("[data-auto-min]");
+    if (auto) auto.hidden = !sched || sched.value === "manual";
+  }
+  form.addEventListener("change", sync);
+  sync();
+})();
+</script>
+{% endblock %}

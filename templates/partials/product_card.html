@@ -1,0 +1,29 @@
+{% load codexa %}
+<article class="pcard group">
+  <a href="{{ p.get_absolute_url }}" class="pcard-media block" tabindex="-1" aria-hidden="true">
+    {% if p.thumbnail %}<img src="{{ p.thumbnail.url }}" alt="" loading="lazy">{% elif p.preview_image %}<img src="{{ p.preview_image.url }}" alt="" loading="lazy">{% else %}
+    <div class="grid h-full w-full place-items-center bg-gradient-to-br from-raised to-line/60"><span class="font-display text-3xl font-semibold tracking-tight text-ink/25">{{ p.title|slice:":2"|upper }}</span></div>{% endif %}
+    {% if p.on_sale %}<span class="pill absolute left-2.5 top-2.5 bg-rose-600 text-white shadow-sm">Sale</span>{% elif p.is_free %}<span class="pill pill-glass absolute left-2.5 top-2.5">Free</span>{% elif p.is_editors_pick %}<span class="pill pill-glass absolute left-2.5 top-2.5"><span class="text-amber-500">★</span> Editor's pick</span>{% endif %}
+  </a>
+  <div class="flex flex-1 flex-col px-4 pb-4 pt-3.5">
+    <div class="flex items-center gap-2 text-muted">
+      {% if p.item_type == "system" %}<span class="type-tag shrink-0 text-emerald-700 dark:text-emerald-400">System</span><span class="text-line">/</span>
+      {% elif p.item_type == "app" %}<span class="type-tag shrink-0 text-sky-700 dark:text-sky-400">App</span><span class="text-line">/</span>
+      {% elif p.item_type == "plugin" %}<span class="type-tag shrink-0 text-amber-700 dark:text-amber-400">Plugin{% if p.host_platform %} · {{ p.host_platform }}{% endif %}</span><span class="text-line">/</span>
+      {% elif p.kind == "api" %}<span class="type-tag shrink-0 text-indigo-600 dark:text-indigo-400">API</span><span class="text-line">/</span>{% endif %}
+      <span class="truncate text-xs">{{ p.primary_category.name }}</span></div>
+    <h3 class="mt-1.5 line-clamp-2 text-[15px] font-medium leading-snug tracking-[-0.01em]"><a href="{{ p.get_absolute_url }}" class="after:absolute after:inset-0">{{ p|tr:"title" }}</a></h3>
+    <p class="mt-1 truncate text-xs text-muted">by <span class="text-ink/80">{{ p.vendor.store_name }}</span></p>
+    {% if p.item_type == "system" or p.item_type == "app" %}{% if p.modules or p.includes_mobile_app or p.installation_price %}<p class="mt-2.5 flex flex-wrap gap-1.5 text-[11px] text-muted">{% if p.modules %}<span class="rounded-md bg-raised px-1.5 py-0.5">{{ p.module_list|length }} modules</span>{% endif %}{% if p.includes_mobile_app %}<span class="rounded-md bg-raised px-1.5 py-0.5">Mobile app</span>{% endif %}{% if p.installation_price %}<span class="rounded-md bg-raised px-1.5 py-0.5">Install service</span>{% endif %}</p>{% endif %}{% endif %}
+    <div class="mt-auto pt-4"><div class="flex items-end justify-between gap-3 border-t border-line/70 pt-3.5">
+      <div class="text-xs text-muted">
+        {% if p.rating_count %}<span class="inline-flex items-center gap-1">{% stars p.rating_avg "h-3.5 w-3.5" %} <span class="tabular">({{ p.rating_count }})</span></span>{% else %}<span>New release</span>{% endif %}
+        <div class="mt-0.5 tabular">{{ p.sales_count }} sale{{ p.sales_count|pluralize }}</div>
+      </div>
+      <div class="text-right">
+        {% if p.on_sale %}<div class="text-xs text-muted line-through tabular">{% price p.price %}</div>{% endif %}
+        <div class="font-display text-lg font-semibold tracking-[-0.02em] tabular">{% price p.current_price %}</div>
+      </div>
+    </div></div>
+  </div>
+</article>

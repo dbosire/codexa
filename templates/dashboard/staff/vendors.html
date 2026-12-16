@@ -1,0 +1,27 @@
+{% extends "dashboard/staff/_base.html" %}
+{% load codexa %}
+{% block title %}Vendor applications{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Vendors</h1>
+<div class="mt-4 flex flex-wrap gap-2">{% for k, l in statuses %}<a href="?status={{ k }}" class="chip {% if status == k %}chip-active{% endif %}">{{ l }}</a>{% endfor %}</div>
+<div class="mt-6 space-y-3">
+{% for v in vendors %}
+<div class="card card-pad">
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div>
+      <div class="flex items-center gap-2"><b>{{ v.store_name }}</b>{% status_badge v.status %}<span class="chip !py-0">{{ v.get_vendor_type_display }}</span>{% if v.is_exclusive %}<span class="chip !py-0">Exclusive</span>{% endif %}</div>
+      <p class="mt-1 text-sm text-muted">{{ v.legal_name }} · {{ v.user.email }} · {{ v.country }}{% if v.registration_number %} · Reg {{ v.registration_number }}{% endif %}{% if v.tax_id %} · Tax {{ v.tax_id }}{% endif %}</p>
+      <p class="mt-2 max-w-2xl text-sm">{{ v.description|truncatechars:240 }}</p>
+      <div class="mt-2 flex flex-wrap gap-2 text-xs">{% for d in v.documents.all %}<a class="chip" href="/admin/vendors/vendordocument/{{ d.pk }}/change/">{{ d.get_kind_display }} · {{ d.status }}</a>{% empty %}<span class="text-amber-600">No documents uploaded</span>{% endfor %}</div>
+      <p class="mt-1 text-xs text-muted">Applied {{ v.created_at|date:"M j, Y" }}</p>
+    </div>
+    <form method="post" action="{% url 'dashboard:staff_vendor_decide' v.pk %}" class="flex w-full shrink-0 flex-col gap-2 lg:w-72">{% csrf_token %}
+      {% if v.status != "approved" %}<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="verified" value="1" class="accent-brand"> Identity documents verified</label><button name="action" value="approve" class="btn-primary">Approve</button>{% endif %}
+      <input name="reason" placeholder="Reason (for rejection)" class="rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+      <div class="flex gap-2">{% if v.status != "rejected" %}<button name="action" value="reject" class="btn-ghost flex-1 !py-1.5">Reject</button>{% endif %}{% if v.status == "approved" %}<button name="action" value="suspend" class="btn-danger flex-1 justify-center !py-1.5">Suspend</button><button name="action" value="restrict" class="btn-ghost flex-1 !py-1.5">{% if v.can_sell %}Restrict{% else %}Unrestrict{% endif %}</button>{% endif %}</div>
+    </form>
+  </div>
+</div>
+{% empty %}{% include "partials/empty.html" with title="Nothing here" text="No vendors with this status." %}{% endfor %}
+</div>
+{% endblock %}

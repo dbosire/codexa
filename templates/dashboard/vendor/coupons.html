@@ -1,0 +1,12 @@
+{% extends "dashboard/vendor/_base.html" %}
+{% load codexa %}
+{% block title %}Coupons | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Coupons & promotions</h1>
+<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_380px]">
+  <div class="card overflow-x-auto"><table class="tbl"><thead><tr><th>Code</th><th>Discount</th><th>Applies to</th><th>Used</th><th>Expires</th><th>Status</th></tr></thead><tbody>
+  {% for c in coupons %}<tr><td class="font-mono font-semibold">{{ c.code }} <button class="text-xs text-brand-600" data-copy="{{ c.code }}">Copy</button></td><td>{% if c.discount_type == "percent" %}{{ c.value|floatformat:0 }}%{% else %}{% money c.value %}{% endif %}</td><td class="text-xs">{% if c.scope == "product" %}{{ c.products.count }} item(s){% else %}All my items{% endif %}</td><td>{{ c.used_count }}{% if c.usage_limit %}/{{ c.usage_limit }}{% endif %}</td><td class="text-xs">{{ c.expires_at|date:"M j, Y"|default:"Never" }}</td><td>{% if c.is_active %}{% status_badge "active" %}{% else %}{% status_badge "inactive" "Inactive" %}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="py-8 text-center text-muted">No coupons yet.</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" class="card card-pad form-skin">{% csrf_token %}<h2 class="font-semibold">New coupon</h2><div class="mt-4">{% for f in form %}{% include "dashboard/vendor/_field.html" %}{% endfor %}</div><button type="submit">Create coupon</button><p class="mt-2 text-xs text-muted">Leave code empty to generate one. Discounts reduce your earnings and the marketplace commission proportionally.</p></form>
+</div>
+{% endblock %}

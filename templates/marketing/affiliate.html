@@ -1,0 +1,22 @@
+{% extends "dashboard/_layout.html" %}
+{% load codexa %}
+{% block title %}Affiliate program | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Affiliate program</h1>
+{% if not affiliate %}
+<div class="card card-pad mt-6 max-w-2xl">
+  <p class="text-muted">Earn a commission on every sale you refer. Share any Codexa link with your referral code; we attribute purchases for 30 days (with visitor consent).</p>
+  <form method="post" class="form-skin mt-4">{% csrf_token %}<p><label>Your website or channel</label><input name="website" type="url" placeholder="https://"></p><p><label>How will you promote Codexa?</label><textarea name="promotion_method" rows="3"></textarea></p><label class="mb-4 flex items-center gap-2 text-sm"><input type="checkbox" required class="accent-brand"> I agree to the affiliate terms (no paid search on our brand, no self-referrals).</label><button type="submit" class="!w-auto">Join the program</button></form>
+</div>
+{% else %}
+<div class="card card-pad mt-6"><div class="text-sm text-muted">Your referral link</div><div class="mt-2 flex flex-wrap items-center gap-2"><code class="rounded-xl bg-raised px-3 py-2 font-mono text-sm">{{ SITE_URL }}/?ref={{ affiliate.code }}</code><button class="btn-ghost !py-2" data-copy="{{ SITE_URL }}/?ref={{ affiliate.code }}">Copy</button></div><p class="mt-2 text-xs text-muted">Add <span class="font-mono">?ref={{ affiliate.code }}</span> to any item URL. Commission rate: {{ stats.rate }}% of marketplace commission. Status: {{ affiliate.get_status_display }}.</p></div>
+<div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+  <div class="kpi"><div class="kpi-label">Clicks</div><div class="kpi-value">{{ stats.clicks }}</div></div>
+  <div class="kpi"><div class="kpi-label">Referred orders</div><div class="kpi-value">{{ stats.orders }}</div></div>
+  <div class="kpi"><div class="kpi-label">Pending</div><div class="kpi-value">{% money stats.pending %}</div></div>
+  <div class="kpi"><div class="kpi-label">Approved</div><div class="kpi-value">{% money stats.approved %}</div></div>
+  <div class="kpi"><div class="kpi-label">Paid</div><div class="kpi-value">{% money stats.paid %}</div></div>
+</div>
+<div class="card mt-6 overflow-x-auto"><table class="tbl"><thead><tr><th>Order</th><th>Date</th><th class="text-right">Commission</th><th>Status</th></tr></thead><tbody>{% for c in stats.recent %}<tr><td class="font-mono text-xs">{{ c.order.number }}</td><td>{{ c.created_at|date:"M j, Y" }}</td><td class="text-right">{% money c.amount %}</td><td>{% status_badge c.status %}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">No referred sales yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "dashboard/staff/_base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block dash %}
+<div class="flex items-center justify-between"><h1 class="font-display text-2xl font-semibold">Audit log</h1><form><input name="q" value="{{ q }}" placeholder="Filter action, target, email" class="rounded-xl border border-line bg-surface px-3 py-2 text-sm"></form></div>
+<div class="card mt-6 overflow-x-auto"><table class="tbl"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>IP</th></tr></thead><tbody>
+{% for l in logs %}<tr><td class="whitespace-nowrap text-xs">{{ l.created_at|date:"M j H:i:s" }}</td><td class="text-xs">{{ l.actor.email|default:"system" }}</td><td class="font-mono text-xs">{{ l.action }}</td><td class="max-w-xs truncate text-xs">{{ l.target_repr }}</td><td class="font-mono text-xs">{{ l.ip_address|default:"" }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">No entries.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

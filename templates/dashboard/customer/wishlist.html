@@ -1,0 +1,10 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Wishlist | Codexa{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Wishlist</h1>
+<div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+{% for w in items %}{% with p=w.product %}{% include "partials/product_card.html" %}{% endwith %}{% empty %}
+<div class="sm:col-span-2 xl:col-span-3">{% include "partials/empty.html" with icon="♡" title="Nothing saved yet" text="Tap the heart on any item to save it for later." url="/browse/" cta="Discover items" %}</div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load codexa %}
+{% block title %}Developer API | Codexa{% endblock %}
+{% block content %}
+<div class="mx-auto w-full px-4 py-12 sm:px-6 lg:px-10 2xl:px-16">
+  <p class="eyebrow">Developers</p><h1 class="mt-1 font-display text-4xl font-semibold">Codexa REST API v1</h1>
+  <p class="mt-3 max-w-2xl text-muted">Verify purchase codes inside your software, activate licences per domain, list your sales and products, and authorise downloads. JSON over HTTPS, versioned under <code class="font-mono">/api/v1/</code>.</p>
+  <div class="mt-8 grid gap-4 md:grid-cols-3">
+    <div class="card card-pad"><h2 class="font-semibold">Authentication</h2><p class="mt-1 text-sm text-muted">Create a key in <a class="text-brand-600 underline" href="{% url 'accounts:api_keys' %}">Settings → API keys</a> and send <code class="font-mono text-xs">Authorization: Bearer cdx_…</code></p></div>
+    <div class="card card-pad"><h2 class="font-semibold">Rate limits</h2><p class="mt-1 text-sm text-muted">120/min anonymous, 600/min per user, 60/min for licence endpoints. 429 responses include <code class="font-mono text-xs">Retry-After</code>.</p></div>
+    <div class="card card-pad"><h2 class="font-semibold">Webhooks</h2><p class="mt-1 text-sm text-muted">Receive <code class="font-mono text-xs">sale.created</code>, <code class="font-mono text-xs">licence.revoked</code> and more, signed with HMAC-SHA256.</p></div>
+  </div>
+  {% with endpoints="GET /api/v1/categories/|List active categories|public;GET /api/v1/products/?q=&category=&min_price=&rating=&frameworks=&sort=|Search & filter products|public;GET /api/v1/products/{slug}/|Product details, licences, current version|public;GET /api/v1/products/autocomplete/?q=|Search suggestions|public;POST /api/v1/licences/verify/|Verify a purchase code (authors: own items only)|licences:verify;POST /api/v1/licences/activate/|Activate on a domain / device|licences:verify;POST /api/v1/licences/deactivate/|Release an activation|licences:verify;GET /api/v1/orders/|Your orders|orders:read;GET /api/v1/orders/{number}/|Verify an order (buyer or vendor of an item in it)|orders:read;POST /api/v1/downloads/authorize/|Get a short-lived download URL|downloads:authorize;GET /api/v1/vendor/products/|Your products|vendor:write;PATCH /api/v1/vendor/products/{id}/|Update price, sale price, sales_enabled|vendor:write;GET /api/v1/vendor/sales/|Your sales with purchase codes|orders:read" %}
+  <div class="card mt-10 overflow-x-auto"><table class="tbl"><thead><tr><th>Endpoint</th><th>Description</th><th>Scope</th></tr></thead><tbody>
+    {% for row in endpoints|split_rows %}<tr><td class="whitespace-nowrap font-mono text-xs">{{ row.0 }}</td><td class="text-sm">{{ row.1 }}</td><td><span class="chip !py-0 font-mono text-[11px]">{{ row.2 }}</span></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endwith %}
+  <h2 class="section-title mt-12">Example: verify a purchase code</h2>
+  <pre class="code-view mt-4">curl -X POST {{ SITE_URL }}/api/v1/licences/verify/ \
+  -H "Authorization: Bearer cdx_xxxxxxxx.your-secret" \
+  -H "Content-Type: application/json" \
+  -d '{"purchase_code": "9f3c2b1e-…", "domain": "shop.example.co.ke"}'
+
+# 200 OK
+{
+  "valid": true,
+  "status": "active",
+  "licence_type": "Regular",
+  "product": {"id": 42, "title": "…", "slug": "…"},
+  "supported_until": "2027-05-14T10:21:00Z",
+  "support_active": true,
+  "activations": {"used": 1, "max": 1},
+  "domain_activated": true
+}</pre>
+  <h2 class="section-title mt-10">Example: PHP activation in your plugin</h2>
+  <pre class="code-view mt-4">$res = wp_remote_post('{{ SITE_URL }}/api/v1/licences/activate/', [
+  'headers' => ['Authorization' => 'Bearer ' . CODEXA_AUTHOR_KEY, 'Content-Type' => 'application/json'],
+  'body'    => wp_json_encode(['purchase_code' => $code, 'domain' => home_url()]),
+]);
+$data = json_decode(wp_remote_retrieve_body($res), true);
+if (!empty($data['activated'])) { update_option('my_plugin_licence', $code); }</pre>
+  <h2 class="section-title mt-12" id="webhooks">Webhooks</h2>
+  <p class="mt-2 text-sm text-muted">Add endpoints in <a class="text-brand-600 underline" href="{% url 'accounts:api_keys' %}">Settings → API</a>. Events: <code class="font-mono text-xs">sale.created, refund.created, licence.activated, licence.revoked, product.approved, product.updated, review.created</code>. Respond with any 2xx within 10 seconds; failures retry after 1 min, 5 min, 30 min, 2 h, 6 h and 24 h. Endpoints are disabled after 20 consecutive failures. Use <code class="font-mono text-xs">X-Codexa-Delivery</code> to de-duplicate.</p>
+  <pre class="code-view mt-4"># Python - verify a delivery
+import hmac, hashlib, time
+
+def verify(raw_body: bytes, header: str, secret: str) -> bool:
+    parts = dict(p.split("=", 1) for p in header.split(","))   # "t=...,v1=..."
+    if abs(time.time() - int(parts["t"])) > 300:
+        return False                                             # replay protection
+    expected = hmac.new(secret.encode(), f'{parts["t"]}.'.encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, parts["v1"])
+
+# Example payload
+{"id": "6f1c…", "event": "sale.created", "created": 1794688733, "api_version": "v1",
+ "data": {"order": "CDX-261114-AB12CD", "product": {"id": 42, "title": "…"},
+          "licence": {"type": "Regular", "purchase_code": "9f3c…", "seats": 1},
+          "amounts": {"currency": "USD", "net": "79.00", "commission": "31.60", "earning": "47.40"}}}</pre>
+  <p class="mt-6 text-sm text-muted">Error codes: <code class="font-mono">licence_not_found</code> (404), <code class="font-mono">licence_revoked / licence_suspended / licence_expired</code> (403), <code class="font-mono">activation_limit_reached</code> (409).</p>
+</div>
+{% endblock %}

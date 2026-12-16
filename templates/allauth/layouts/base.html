@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% block head_title %}{% endblock %} | Codexa{% endblock %}
+{% block head %}{% block extra_head %}{% endblock %}{% endblock %}
+{% block main %}
+<main id="main" class="relative min-h-[70vh] overflow-hidden">
+  <div class="hero-glow absolute inset-0"></div>
+  <div class="relative mx-auto max-w-md px-4 py-14">
+    <div class="allauth-card form-skin card card-pad shadow-card">
+      {% block content %}{% endblock %}
+    </div>
+    <p class="mt-6 text-center text-xs text-muted">Protected by rate limiting and optional two-factor authentication.</p>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}{% block extra_body %}{% endblock %}{% endblock %}

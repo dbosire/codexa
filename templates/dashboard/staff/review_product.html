@@ -1,0 +1,49 @@
+{% extends "dashboard/staff/_base.html" %}
+{% load codexa %}
+{% block title %}Review: {{ product.title }}{% endblock %}
+{% block dash %}
+<a href="{% url 'dashboard:staff_review_queue' %}" class="text-sm text-muted hover:text-ink">← Queue</a>
+<div class="mt-2 flex flex-wrap items-center gap-3"><h1 class="font-display text-2xl font-semibold">{{ product.title }}</h1>{% status_badge product.status product.get_status_display %}{% if version %}<span class="font-mono text-sm">v{{ version.version }}</span>{% status_badge version.status %}{% endif %}</div>
+<p class="mt-1 text-sm text-muted">by <a class="underline" href="/admin/vendors/vendorprofile/{{ product.vendor.pk }}/change/">{{ product.vendor.store_name }}</a> · {{ product.primary_category }} · <a class="text-brand-600" href="{{ product.get_absolute_url }}" target="_blank">Preview page ↗</a>{% if product.demo_url %} · <a class="text-brand-600" href="{{ product.demo_url }}" target="_blank" rel="noopener">Live demo ↗</a>{% endif %}</p>
+{% if vendor_signals %}<div class="mt-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">Vendor risk: {{ vendor_signals|join:"; " }}</div>{% endif %}
+{% if similar %}<div class="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">Possible duplicates: {% for s in similar %}<a class="underline" href="{{ s.get_absolute_url }}">{{ s.title }}</a> ({{ s.vendor }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+  <div class="space-y-6">
+    <section class="card card-pad"><h2 class="font-semibold">Files</h2>
+      {% for f in files %}
+      <div class="mt-4 rounded-2xl border border-line p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><b>{{ f.original_name }}</b> <span class="text-xs text-muted">{{ f.get_kind_display }} · {{ f.size|filesize }}</span></div>{% status_badge f.scan_status f.get_scan_status_display %}</div>
+        <p class="mt-1 font-mono text-[11px] text-muted">sha256 {{ f.sha256 }}</p>
+        {% with r=f.code_report %}{% if r %}<a href="{% url 'ai:code_report' f.pk %}" class="mt-2 flex items-center gap-3 rounded-xl border border-line p-3 text-sm hover:border-brand/40"><span class="font-display text-2xl font-semibold {% if r.grade in 'AB' %}text-emerald-500{% elif r.grade == 'C' %}text-amber-500{% else %}text-rose-500{% endif %}">{{ r.grade|default:"…" }}</span><span class="min-w-0 flex-1"><b>Automated code review{% if r.score is not None %} · {{ r.score }}/100{% endif %}</b><span class="block truncate text-xs text-muted">{{ r.summary }}</span></span><span class="text-xs text-brand-600">Details →</span></a>{% endif %}{% endwith %}
+        {% if f.scan_report.heuristics or f.scan_report.clamav or f.scan_report.duplicates %}
+        <div class="mt-3 rounded-xl bg-raised/60 p-3 text-xs">
+          {% if f.scan_report.clamav %}<div>ClamAV: {{ f.scan_report.clamav.result|default:f.scan_report.clamav.error }}</div>{% endif %}
+          {% for h in f.scan_report.heuristics %}<div class="text-amber-700 dark:text-amber-300">⚠ {{ h.issue }} - <span class="font-mono">{{ h.file }}</span></div>{% endfor %}
+          {% for d in f.scan_report.duplicates %}<div class="text-rose-600">Duplicate of “{{ d.product }}” by {{ d.vendor }}</div>{% endfor %}
+        </div>{% endif %}
+        {% if f.listing %}
+        <details class="mt-3"><summary class="cursor-pointer text-sm font-medium">Browse archive ({{ f.listing|length }} entries) - click a file to inspect source</summary>
+          <ul class="mt-2 max-h-80 overflow-auto rounded-xl border border-line font-mono text-xs">{% for e in f.listing %}<li class="flex justify-between border-b border-line/60 px-3 py-1 last:border-0">{% if e.size %}<a class="truncate hover:text-brand-600" href="{% url 'dashboard:staff_inspect_file' f.pk %}?path={{ e.name|urlencode }}" target="_blank">{{ e.name }}</a><span class="text-muted">{{ e.size|filesize }}</span>{% else %}<span class="text-muted">{{ e.name }}</span>{% endif %}</li>{% endfor %}</ul>
+        </details>{% endif %}
+      </div>
+      {% empty %}<p class="mt-3 text-sm text-muted">No files uploaded.</p>{% endfor %}
+    </section>
+    {% if version.release_notes %}<section class="card card-pad"><h2 class="font-semibold">Release notes</h2><pre class="mt-2 whitespace-pre-wrap text-sm">{{ version.release_notes }}</pre></section>{% endif %}
+    <section class="card card-pad"><h2 class="font-semibold">Listing</h2><p class="mt-2 text-sm text-muted">{{ product.short_description }}</p><div class="prose-cdx mt-4 max-h-96 overflow-auto">{{ product.description|safe }}</div>
+      <dl class="mt-4 grid grid-cols-2 gap-2 text-sm"><dt class="text-muted">Price</dt><dd>{% money product.price %}</dd><dt class="text-muted">Docs</dt><dd>{{ product.documentation_url|default:"-"|urlize }}</dd><dt class="text-muted">Install notes</dt><dd>{{ product.installation_instructions|truncatechars:120|default:"-" }}</dd><dt class="text-muted">Screenshots</dt><dd>{{ product.media.count }}</dd></dl></section>
+    {% if history %}<section class="card card-pad"><h2 class="font-semibold">Previous decisions</h2><ul class="mt-2 space-y-2 text-sm">{% for h in history %}<li><b>{{ h.get_decision_display }}</b> by {{ h.reviewer }} · {{ h.created_at|date:"M j" }}{% if h.notes %}<p class="text-muted">{{ h.notes }}</p>{% endif %}{% if h.internal_notes %}<p class="text-xs text-amber-600">Internal: {{ h.internal_notes }}</p>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+  </div>
+  <form method="post" class="card card-pad h-fit space-y-4 xl:sticky xl:top-24">{% csrf_token %}
+    <h2 class="font-semibold">Reviewer checklist</h2>
+    <div class="space-y-2 text-sm">{% for key, label in checklist %}<label class="flex items-start gap-2"><input type="checkbox" name="chk_{{ key }}" class="mt-0.5 h-4 w-4 accent-brand"> {{ label }}</label>{% endfor %}</div>
+    <div><label class="field-label">Feedback to vendor</label><textarea name="notes" rows="4" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm" placeholder="Required for rejection / changes"></textarea></div>
+    <div><label class="field-label">Internal notes</label><textarea name="internal_notes" rows="2" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"></textarea></div>
+    <div class="grid gap-2">
+      <button name="decision" value="approved" class="btn-primary">Approve {% if product.status == "published" %}update{% else %}& publish{% endif %}</button>
+      <button name="decision" value="changes_requested" class="btn-ghost">Request changes (soft reject)</button>
+      <button name="decision" value="rejected" class="btn-danger justify-center">Hard reject</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

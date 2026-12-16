@@ -1,0 +1,51 @@
+{% load codexa %}
+<form method="get" class="space-y-6 text-sm" id="filters">
+  {% if params.q %}<input type="hidden" name="q" value="{{ params.q }}">{% endif %}
+  {% if params.sort %}<input type="hidden" name="sort" value="{{ params.sort }}">{% endif %}
+  {% if not category %}
+  <div>
+    <h3 class="mb-2 font-semibold">Category</h3>
+    <select name="category" class="w-full rounded-xl border border-line bg-surface px-3 py-2" onchange="this.form.submit()">
+      <option value="">All categories</option>
+      {% for c in root_categories %}<option value="{{ c.slug }}" {% if params.category == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <div>
+    <h3 class="mb-2 font-semibold">Price (USD)</h3>
+    <div class="flex items-center gap-2"><input name="min_price" value="{{ params.min_price }}" inputmode="decimal" placeholder="Min" class="w-full rounded-xl border border-line bg-surface px-3 py-2"><span class="text-muted">–</span><input name="max_price" value="{{ params.max_price }}" inputmode="decimal" placeholder="Max" class="w-full rounded-xl border border-line bg-surface px-3 py-2"></div>
+    <label class="mt-3 flex items-center gap-2"><input type="checkbox" name="free" value="1" {% if params.free %}checked{% endif %} class="h-4 w-4 accent-brand"> Free items only</label>
+    <label class="mt-2 flex items-center gap-2"><input type="checkbox" name="on_sale" value="1" {% if params.on_sale %}checked{% endif %} class="h-4 w-4 accent-brand"> On sale</label>
+  </div>
+  <div>
+    <h3 class="mb-2 font-semibold">Rating</h3>
+    {% for r in "4321" %}<label class="flex items-center gap-2 py-1"><input type="radio" name="rating" value="{{ r }}" {% if params.rating == r %}checked{% endif %} class="accent-brand"> {% stars r "h-3.5 w-3.5" %} <span class="text-muted">& up</span></label>{% endfor %}
+  </div>
+  <div>
+    <h3 class="mb-2 font-semibold">Sales</h3>
+    <select name="min_sales" class="w-full rounded-xl border border-line bg-surface px-3 py-2">
+      <option value="">Any</option><option value="10" {% if params.min_sales == "10" %}selected{% endif %}>10+ sales</option><option value="100" {% if params.min_sales == "100" %}selected{% endif %}>100+ sales</option><option value="1000" {% if params.min_sales == "1000" %}selected{% endif %}>1,000+ sales</option>
+    </select>
+  </div>
+  <div>
+    <h3 class="mb-2 font-semibold">Technology</h3>
+    <input name="languages" value="{{ params.languages }}" placeholder="Language (PHP, Python, Dart…)" class="mb-2 w-full rounded-xl border border-line bg-surface px-3 py-2">
+    <input name="frameworks" value="{{ params.frameworks }}" placeholder="Framework (Laravel, Django, React…)" class="mb-2 w-full rounded-xl border border-line bg-surface px-3 py-2">
+    <input name="platforms" value="{{ params.platforms }}" placeholder="Platform (Android, iOS, Web…)" class="mb-2 w-full rounded-xl border border-line bg-surface px-3 py-2">
+    <input name="compatible_with" value="{{ params.compatible_with }}" placeholder="Compatible with (WordPress 6.6…)" class="w-full rounded-xl border border-line bg-surface px-3 py-2">
+  </div>
+  {% for a in attributes %}
+  <div>
+    <h3 class="mb-2 font-semibold">{{ a.name }}</h3>
+    {% if a.option_list %}<select name="attr_{{ a.key }}" class="w-full rounded-xl border border-line bg-surface px-3 py-2"><option value="">Any</option>{% for o in a.option_list %}<option {% if params|get_item:a.key == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+    {% else %}<input name="attr_{{ a.key }}" class="w-full rounded-xl border border-line bg-surface px-3 py-2">{% endif %}
+  </div>
+  {% endfor %}
+  <div>
+    <h3 class="mb-2 font-semibold">Updated</h3>
+    <select name="updated_within" class="w-full rounded-xl border border-line bg-surface px-3 py-2">
+      <option value="">Any time</option><option value="30" {% if params.updated_within == "30" %}selected{% endif %}>Last 30 days</option><option value="180" {% if params.updated_within == "180" %}selected{% endif %}>Last 6 months</option><option value="365" {% if params.updated_within == "365" %}selected{% endif %}>Last year</option>
+    </select>
+  </div>
+  <div class="flex gap-2"><button class="btn-primary flex-1">Apply filters</button><a href="?{% if params.q %}q={{ params.q|urlencode }}{% endif %}" class="btn-ghost">Reset</a></div>
+</form>

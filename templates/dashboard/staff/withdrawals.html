@@ -1,0 +1,35 @@
+{% extends "dashboard/staff/_base.html" %}
+{% load codexa %}
+{% block title %}Withdrawals{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Withdrawal requests</h1>
+<h2 class="mt-6 font-semibold">Payout methods offered to vendors</h2>
+<p class="text-sm text-muted">Vendors can only choose enabled methods. Fees, limits and currencies are edited in Admin → Finance → Payout methods.</p>
+<div class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+{% for m in methods %}
+  <form method="post" class="card card-pad flex items-start justify-between gap-3 {% if not m.is_enabled %}opacity-70{% endif %}">{% csrf_token %}
+    <input type="hidden" name="action" value="method"><input type="hidden" name="method_id" value="{{ m.pk }}"><input type="hidden" name="enabled" value="{% if m.is_enabled %}0{% else %}1{% endif %}">
+    <div class="min-w-0"><div class="font-semibold">{{ m.name }}</div>
+      <div class="text-xs text-muted">{{ m.currency_list|join:" · " }} · fee {% if m.fee_percent or m.fee_fixed %}{% if m.fee_percent %}{{ m.fee_percent|floatformat:"-2" }}%{% endif %}{% if m.fee_percent and m.fee_fixed %} + {% endif %}{% if m.fee_fixed %}${{ m.fee_fixed|floatformat:"-2" }}{% endif %}{% else %}free{% endif %}</div></div>
+    <button class="chip shrink-0 {% if m.is_enabled %}chip-active{% endif %}">{% if m.is_enabled %}Enabled{% else %}Disabled{% endif %}</button>
+  </form>
+{% endfor %}
+</div>
+<h2 class="mt-8 font-semibold">Requests</h2>
+<div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr><th>Ref</th><th>Payee</th><th>Method / destination</th><th class="text-right">Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+{% for w in withdrawals %}<tr>
+  <td class="font-mono text-xs">{{ w.reference }}<div class="text-muted">{{ w.created_at|date:"M j" }}</div></td>
+  <td>{{ w.vendor.store_name|default:w.affiliate }}</td>
+  <td class="text-xs"><b>{{ w.method_name }}</b>{% if w.is_automatic %} <span class="chip !py-0 text-[10px]">Scheduled</span>{% endif %}<div class="text-muted">{% for k, v in w.destination.items %}{% if v %}{{ k }}: {{ v }}<br>{% endif %}{% endfor %}</div></td>
+  <td class="text-right">{% money w.amount %}{% if w.fee %}<div class="text-xs text-muted">fee −{% money w.fee %}</div>{% endif %}<div class="text-xs font-medium">pay {% money w.amount_payout w.payout_currency %}</div></td>
+  <td>{% status_badge w.status w.get_status_display %}</td>
+  <td>{% if w.status == "requested" or w.status == "approved" or w.status == "processing" %}
+    <form method="post" class="flex flex-wrap gap-1">{% csrf_token %}<input type="hidden" name="id" value="{{ w.pk }}">
+      {% if w.status == "requested" %}<button name="action" value="approve" class="chip">Approve</button>{% endif %}
+      {% if w.status == "approved" and w.method == "mpesa" %}<button name="action" value="auto" class="chip">Send M-Pesa B2C</button>{% endif %}
+      <input name="reference" placeholder="Transfer ref" class="w-28 rounded-lg border border-line bg-surface px-2 py-0.5 text-xs"><button name="action" value="paid" class="chip">Mark paid</button>
+      {% if w.status != "processing" %}<button name="action" value="reject" class="chip text-rose-500">Reject</button>{% endif %}
+    </form>{% else %}<span class="text-xs text-muted">{{ w.processed_at|date:"M j" }} {{ w.provider_reference }}</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="py-8 text-center text-muted">No withdrawals.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

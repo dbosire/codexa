@@ -1,0 +1,257 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Codexa\n"
+"Language: sw\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Accept all"
+msgstr "Kubali zote"
+
+msgid "Add to cart"
+msgstr "Weka kwenye kikapu"
+
+msgid "Affiliate program"
+msgstr "Mpango wa washirika"
+
+msgid "All items"
+msgstr "Bidhaa zote"
+
+msgid "All rights reserved."
+msgstr "Haki zote zimehifadhiwa."
+
+msgid "Become a vendor"
+msgstr "Kuwa muuzaji"
+
+msgid "Blog"
+msgstr "Blogu"
+
+msgid "Browse"
+msgstr "Vinjari"
+
+msgid "Browse by category"
+msgstr "Vinjari kwa kategoria"
+
+msgid "Buy now"
+msgstr "Nunua sasa"
+
+msgid "Choose a licence"
+msgstr "Chagua leseni"
+
+msgid "Choose a plan"
+msgstr "Chagua mpango"
+
+msgid "Creators"
+msgstr "Watayarishi"
+
+msgid "Currency"
+msgstr "Sarafu"
+
+msgid "Dashboard"
+msgstr "Dashibodi"
+
+msgid "Describe it: “Laravel school system with M-Pesa under $60”"
+msgstr ""
+"Eleza unachohitaji: “mfumo wa shule wa Laravel wenye M-Pesa chini ya $60”"
+
+msgid "Developer API"
+msgstr "API ya wasanidi"
+
+msgid "Downloads"
+msgstr "Vipakuliwa"
+
+msgid "Essential only"
+msgstr "Muhimu pekee"
+
+msgid "Explore"
+msgstr "Gundua"
+
+msgid "Free items"
+msgstr "Bidhaa za bure"
+
+msgid "Help & legal"
+msgstr "Msaada na sheria"
+
+msgid "Help center"
+msgstr "Kituo cha msaada"
+
+msgid "Join free"
+msgstr "Jiunge bure"
+
+msgid "Language"
+msgstr "Lugha"
+
+msgid "Learn more"
+msgstr "Jifunze zaidi"
+
+msgid "Licences"
+msgstr "Leseni"
+
+msgid "Marketplace"
+msgstr "Soko"
+
+msgid "Membership"
+msgstr "Uanachama"
+
+msgid "Messages"
+msgstr "Ujumbe"
+
+msgid "New releases"
+msgstr "Matoleo mapya"
+
+msgid "Privacy policy"
+msgstr "Sera ya faragha"
+
+msgid "Refund policy"
+msgstr "Sera ya kurejesha pesa"
+
+msgid "Search"
+msgstr "Tafuta"
+
+msgid "Search scripts, themes, plugins, UI kits…"
+msgstr "Tafuta skripti, themu, programu-jalizi, UI kits…"
+
+msgid "Sell"
+msgstr "Uza"
+
+msgid "Settings"
+msgstr "Mipangilio"
+
+msgid "Sign in"
+msgstr "Ingia"
+
+msgid "Sign out"
+msgstr "Toka"
+
+msgid "Skip to content"
+msgstr "Ruka hadi maudhui"
+
+msgid "Staff console"
+msgstr "Kituo cha wafanyakazi"
+
+msgid "Support tickets"
+msgstr "Tiketi za msaada"
+
+msgid "Terms of service"
+msgstr "Masharti ya huduma"
+
+msgid "Tip: describe what you need in plain words for AI search"
+msgstr ""
+"Kidokezo: eleza unachohitaji kwa maneno ya kawaida kwa utafutaji wa AI"
+
+msgid "Toggle dark mode"
+msgstr "Badilisha hali ya giza"
+
+msgid "Trending"
+msgstr "Zinazovuma"
+
+msgid "Vendor dashboard"
+msgstr "Dashibodi ya muuzaji"
+
+msgid "Vendor guidelines"
+msgstr "Miongozo ya wauzaji"
+
+msgid "View all items"
+msgstr "Tazama bidhaa zote"
+
+msgid ""
+"We use essential cookies to run Codexa. With your consent we also use "
+"analytics and marketing cookies (e.g. affiliate attribution)."
+msgstr ""
+"Tunatumia vidakuzi muhimu kuendesha Codexa. Kwa idhini yako pia tunatumia "
+"vidakuzi vya takwimu na masoko (k.m. ufuatiliaji wa washirika)."
+
+msgid "API docs"
+msgstr "Nyaraka za API"
+
+msgid "All systems"
+msgstr "Mifumo yote"
+
+msgid "Apps"
+msgstr "Programu"
+
+msgid "Categories"
+msgstr "Kategoria"
+
+msgid ""
+"Choose from e-commerce plugins, mobile app templates, complete business "
+"systems, PHP, Laravel, Bootstrap and more - for any budget, built by the "
+"world's best independent developers and reviewed before they go live."
+msgstr ""
+"Chagua kutoka programu-jalizi za biashara mtandaoni, violezo vya programu za"
+" simu, mifumo kamili ya biashara, PHP, Laravel, Bootstrap na zaidi - kwa "
+"kila bajeti, zimetengenezwa na wasanidi huru bora duniani na kukaguliwa "
+"kabla ya kuchapishwa."
+
+msgid "Choose what to see"
+msgstr "Chagua unachotaka kuona"
+
+msgid "Complete business systems"
+msgstr "Mifumo kamili ya biashara"
+
+msgid "Pause"
+msgstr "Simamisha"
+
+msgid "Plugins"
+msgstr "Programu-jalizi"
+
+msgid "Popular"
+msgstr "Maarufu"
+
+msgid "Run your organisation on proven software"
+msgstr "Endesha shirika lako kwa programu zilizothibitishwa"
+
+msgid ""
+"School, hospital, POS, SACCO, hotel, property and payroll systems - with "
+"admin panels, user roles, live demos, full source code and optional "
+"installation by the author."
+msgstr ""
+"Mifumo ya shule, hospitali, POS, SACCO, hoteli, nyumba na mishahara - yenye "
+"paneli za usimamizi, majukumu ya watumiaji, maonyesho ya moja kwa moja, "
+"msimbo chanzo kamili na usakinishaji wa hiari na mwandishi."
+
+msgid "Shop by industry"
+msgstr "Nunua kwa sekta"
+
+msgid "Shop by type"
+msgstr "Nunua kwa aina"
+
+msgid "Start selling"
+msgstr "Anza kuuza"
+
+msgid "Systems"
+msgstr "Mifumo"
+
+msgid "Systems by industry"
+msgstr "Mifumo kwa sekta"
+
+msgid "Themes"
+msgstr "Themu"
+
+msgid "Thousands of code, scripts & plugins"
+msgstr "Maelfu ya misimbo, skripti na programu-jalizi"
+
+msgid "What are you building?"
+msgstr "Unajenga nini?"
+
+msgid "What we offer"
+msgstr "Tunachotoa"
+
+msgid "for every website build."
+msgstr "kwa kila tovuti unayojenga."
+
+#~ msgid "Premium code."
+#~ msgstr "Msimbo bora."
+
+#~ msgid "Ready to ship."
+#~ msgstr "Tayari kutumika."
+
+#~ msgid ""
+#~ "Source code, themes, plugins, mobile apps, UI kits, APIs and AI tools - "
+#~ "reviewed by humans, licensed properly, updated by their authors."
+#~ msgstr ""
+#~ "Msimbo chanzo, themu, programu-jalizi, programu za simu, UI kits, API na "
+#~ "zana za AI - zimekaguliwa na watu, zina leseni sahihi, na husasishwa na "
+#~ "waandishi wake."

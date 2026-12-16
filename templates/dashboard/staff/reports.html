@@ -1,0 +1,16 @@
+{% extends "dashboard/staff/_base.html" %}
+{% load codexa %}
+{% block title %}Reports{% endblock %}
+{% block dash %}
+<h1 class="font-display text-2xl font-semibold">Reports</h1>
+<form class="mt-4 flex flex-wrap items-end gap-2 text-sm">
+  <select name="report" class="rounded-xl border border-line bg-surface px-3 py-2">{% for k, l in reports %}<option value="{{ k }}" {% if k == key %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <input type="date" name="start" value="{{ start|date:'Y-m-d' }}" class="rounded-xl border border-line bg-surface px-3 py-2"><input type="date" name="end" value="{{ end|date:'Y-m-d' }}" class="rounded-xl border border-line bg-surface px-3 py-2">
+  <button class="btn-primary !py-2">Run</button><a class="btn-ghost !py-2" href="?report={{ key }}&start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&export=csv">Export CSV</a>
+</form>
+<p class="mt-2 text-xs text-muted">More exports (ledger, payments, audit) are available in the admin panel with date filters.</p>
+<h2 class="mt-6 font-semibold">{{ title }} <span class="text-muted">{{ start }} → {{ end }}</span></h2>
+<div class="card mt-3 overflow-x-auto"><table class="tbl"><thead><tr>{% for c in cols %}<th>{{ c|cut:"order__"|cut:"product__"|cut:"vendor__"|cut:"primary_category__"|cut:"payments__" }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in rows %}<tr>{% for c in cols %}<td>{{ r|get_item:c|default_if_none:"-" }}</td>{% endfor %}</tr>{% empty %}<tr><td class="py-8 text-center text-muted">No data for this period.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
