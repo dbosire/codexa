@@ -558,3 +558,24 @@ class MarketplaceFlowTests(TestCase):
         order = Order.objects.latest("created_at")
         self.assertEqual(order.discount_total, Decimal("5.00"))
         self.assertEqual(order.total, Decimal("45.00"))
+
+
+class ClientIPBehindSocketTests(TestCase):
+    """Behind Apache on a unix socket REMOTE_ADDR is empty; allauth must still get the visitor IP."""
+
+    def test_login_works_over_socket_with_apache_header(self):
+        User.objects.create_user(username="sockuser", email="sock@example.test", password="Sock-pass-2026!")
+        r = self.client.post(reverse("account_login"), {"login": "sock@example.test", "password": "Sock-pass-2026!"},
+                             REMOTE_ADDR="", HTTP_X_REAL_IP="203.0.113.7")
+        self.assertEqual(r.status_code, 302)
+
+    def test_header_ignored_when_remote_addr_known(self):
+        from django.http import HttpResponse
+        from django.test import RequestFactory
+        from apps.core.middleware import ClientIPMiddleware
+        seen = {}
+        mw = ClientIPMiddleware(lambda req: seen.update(ip=req.META["REMOTE_ADDR"]) or HttpResponse())
+        mw(RequestFactory().get("/", REMOTE_ADDR="198.51.100.2", HTTP_X_REAL_IP="1.2.3.4"))
+        self.assertEqual(seen["ip"], "198.51.100.2")
+        mw(RequestFactory().get("/", REMOTE_ADDR="", HTTP_X_REAL_IP="not-an-ip"))
+        self.assertEqual(seen["ip"], "")

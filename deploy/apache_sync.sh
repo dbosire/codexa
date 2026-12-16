@@ -19,6 +19,9 @@ for f in "$SITES/codexa.conf" "$SITES/codexa-le-ssl.conf"; do
         -e 's#^([[:space:]]*)RequestHeader set X-Forwarded-Proto "http"$#\1RequestHeader set X-Forwarded-Proto "expr=%{REQUEST_SCHEME}"#' \
         -e '/RequestHeader set X-Forwarded-Proto "https" env=HTTPS/d' \
         "$f"
+    if ! grep -q "X-Real-IP" "$f"; then
+        sed -i -E 's#^([[:space:]]*)(RequestHeader set X-Forwarded-Proto "expr=%\{REQUEST_SCHEME\}")$#\1\2\n\1RequestHeader set X-Real-IP "expr=%{REMOTE_ADDR}"#' "$f"
+    fi
 done
 a2ensite codexa >/dev/null
 apache2ctl configtest

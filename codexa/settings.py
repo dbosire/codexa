@@ -72,6 +72,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.core.middleware.ClientIPMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -84,6 +85,11 @@ MIDDLEWARE = [
     "apps.core.middleware.AccountStatusMiddleware",
     "apps.marketing.middleware.AffiliateTrackingMiddleware",
 ]
+
+# Header Apache sets with the visitor's IP (deploy/apache/codexa.conf). Trusted when the
+# request arrives over the unix socket, or always if TRUSTED_CLIENT_IP_HEADER_ALWAYS=True.
+TRUSTED_CLIENT_IP_HEADER = env("TRUSTED_CLIENT_IP_HEADER", "X-Real-IP")
+TRUSTED_CLIENT_IP_HEADER_ALWAYS = env_bool("TRUSTED_CLIENT_IP_HEADER_ALWAYS", False)
 
 ROOT_URLCONF = "codexa.urls"
 WSGI_APPLICATION = "codexa.wsgi.application"
