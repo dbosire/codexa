@@ -7,8 +7,10 @@ User=www-data
 Group=www-data
 WorkingDirectory=/var/www/codexa
 ExecStart=/var/www/codexa/.venv/bin/gunicorn codexa.wsgi:application \
-    --bind 127.0.0.1:8001 --workers 3 --timeout 300 \
+    --bind unix:/run/codexa/gunicorn.sock --workers 3 --timeout 300 \
     --access-logfile - --error-logfile -
+RuntimeDirectory=codexa
+RuntimeDirectoryMode=0755
 Restart=always
 RestartSec=3
 

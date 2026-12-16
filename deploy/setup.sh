@@ -66,11 +66,7 @@ systemctl daemon-reload
 systemctl enable --now redis-server codexa-web codexa-worker codexa-beat
 
 echo "==> Apache"
-a2enmod proxy proxy_http headers expires xsendfile ssl rewrite >/dev/null
-sed "s|__DOMAIN__|${DOMAIN}|g" deploy/apache/codexa.conf > /etc/apache2/sites-available/codexa.conf
-a2ensite codexa >/dev/null
-apache2ctl configtest
-systemctl reload apache2
+bash deploy/apache_sync.sh "$DOMAIN"
 
 echo "==> HTTPS certificate (Let's Encrypt)"
 if [ -n "$EMAIL" ]; then CB_MAIL=(-m "$EMAIL"); else CB_MAIL=(--register-unsafely-without-email); fi
@@ -89,7 +85,8 @@ systemctl restart codexa-web codexa-worker codexa-beat
 echo "==> Checks"
 .venv/bin/python manage.py check --deploy || true
 sleep 2
-curl -sS -o /dev/null -w "    app health: %{http_code}\n" -L -H "Host: ${DOMAIN}" -H "X-Forwarded-Proto: https" http://127.0.0.1:8001/health/ || true
+curl -sS -o /dev/null -w "    app health: %{http_code}\n" --unix-socket /run/codexa/gunicorn.sock -H "Host: ${DOMAIN}" -H "X-Forwarded-Proto: https" http://localhost/health/ || true
+curl -sS -o /dev/null -w "    public site: %{http_code}\n" "https://${DOMAIN}/health/" || true
 
 cat <<EOF
 
