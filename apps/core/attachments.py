@@ -54,7 +54,21 @@ def _dispute(user, pk):
     return None
 
 
-RESOLVERS = {"ticket": _ticket_message, "message": _message, "dispute": _dispute}
+def _kyc(user, pk):
+    """Vendor verification documents: the vendor who uploaded them, or staff allowed to view them."""
+    from apps.vendors.models import VendorDocument
+
+    d = VendorDocument.objects.select_related("vendor").filter(pk=pk).first()
+    if not d:
+        return None
+    if d.vendor.user_id == user.pk:
+        return d.file
+    if user.is_staff and (user.is_superuser or user.has_perm("vendors.view_vendordocument") or user.has_perm("vendors.change_vendorprofile")):
+        return d.file
+    return None
+
+
+RESOLVERS = {"ticket": _ticket_message, "message": _message, "dispute": _dispute, "kyc": _kyc}
 
 
 @login_required
@@ -63,6 +77,11 @@ def attachment(request, kind, pk):
     f = resolver(request.user, pk) if resolver else None
     if not f:
         raise Http404  # also hides whether the object exists
+    if kind == "kyc":  # identity documents: record every view
+        from apps.core.utils import audit
+        from apps.vendors.models import VendorDocument
+
+        audit("kyc.document_viewed", request=request, target=VendorDocument.objects.get(pk=pk))
     name = os.path.basename(f.name)
     if settings.STORAGE_BACKEND == "s3":
         return HttpResponseRedirect(f.storage.url(f.name, parameters={"ResponseContentDisposition": f'attachment; filename="{name}"'}, expire=120))

@@ -10,7 +10,7 @@
   </form>
   <div class="space-y-4">
     <div class="card card-pad"><h2 class="font-semibold">Verification documents</h2>
-      <ul class="mt-3 space-y-2 text-sm">{% for d in documents %}<li class="flex items-center justify-between gap-2"><span>{{ d.get_kind_display }}</span>{% status_badge d.status %}</li>{% empty %}<li class="text-muted">No documents uploaded.</li>{% endfor %}</ul>
+      <ul class="mt-3 space-y-2 text-sm">{% for d in documents %}<li class="flex items-center justify-between gap-2"><a class="underline-offset-2 hover:underline" href="{% url 'core:attachment' 'kyc' d.pk %}" target="_blank" rel="noopener">{{ d.get_kind_display }}</a>{% status_badge d.status %}</li>{% empty %}<li class="text-muted">No documents uploaded.</li>{% endfor %}</ul>
       <form method="post" action="{% url 'dashboard:vendor_documents' %}" enctype="multipart/form-data" class="form-skin mt-4">{% csrf_token %}{{ doc_form.kind }}<div class="mt-2">{{ doc_form.file }}</div><button type="submit" class="!mt-3">Upload document</button></form>
       <p class="mt-3 text-xs text-muted">Stored encrypted-at-rest in private storage. Used only for identity verification as required by law.</p>
     </div>

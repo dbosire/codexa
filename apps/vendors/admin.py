@@ -1,5 +1,7 @@
 from django.contrib import admin, messages
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 
 from apps.core.utils import audit
 from apps.messaging.services import notify
@@ -7,10 +9,41 @@ from apps.messaging.services import notify
 from .models import VendorDocument, VendorFollow, VendorProfile
 
 
+def _document_link(d):
+    """KYC files live in protected storage: link to the permission-checked viewer, never /media/."""
+    if not d.pk or not d.file:
+        return "-"
+    return format_html('<a href="{}" target="_blank" rel="noopener">View {}</a>', reverse("core:attachment", args=["kyc", d.pk]), d.file.name.rsplit("/", 1)[-1])
+
+
 class VendorDocumentInline(admin.TabularInline):
     model = VendorDocument
     extra = 0
-    fields = ("kind", "file", "status", "notes", "reviewed_by")
+    fields = ("kind", "document", "status", "notes", "reviewed_by")
+    readonly_fields = ("document",)
+
+    def has_add_permission(self, request, obj=None):
+        return False  # vendors upload from their dashboard
+
+    @admin.display(description="Document")
+    def document(self, d):
+        return _document_link(d)
+
+
+@admin.register(VendorDocument)
+class VendorDocumentAdmin(admin.ModelAdmin):
+    list_display = ("vendor", "kind", "status", "document")
+    list_filter = ("status", "kind")
+    search_fields = ("vendor__store_name", "vendor__user__email")
+    fields = ("vendor", "kind", "document", "status", "notes", "reviewed_by")
+    readonly_fields = ("vendor", "kind", "document")
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="Document")
+    def document(self, d):
+        return _document_link(d)
 
 
 @admin.register(VendorProfile)

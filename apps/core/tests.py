@@ -579,3 +579,39 @@ class ClientIPBehindSocketTests(TestCase):
         self.assertEqual(seen["ip"], "198.51.100.2")
         mw(RequestFactory().get("/", REMOTE_ADDR="", HTTP_X_REAL_IP="not-an-ip"))
         self.assertEqual(seen["ip"], "")
+
+
+@override_settings(PROTECTED_MEDIA_ROOT=__import__("tempfile").mkdtemp())
+class KycDocumentAccessTests(TestCase):
+    """KYC files sit in protected storage and are only served through the permission-checked viewer."""
+
+    def setUp(self):
+        from apps.vendors.models import VendorDocument
+        self.vu = User.objects.create_user(username="kycv", email="kycv@example.test", password="Kyc-pass-2026!")
+        vp = VendorProfile.objects.create(user=self.vu, store_name="KYC Co", legal_name="K", contact_email="kycv@example.test", country="KE")
+        self.doc = VendorDocument.objects.create(vendor=vp, kind="national_id", file=ContentFile(b"%PDF-1.4 test", name="National_ID.pdf"))
+        self.url = reverse("core:attachment", args=["kyc", self.doc.pk])
+
+    def test_owner_and_admin_can_view_others_cannot(self):
+        from apps.core.models import AuditLog
+        self.client.force_login(self.vu)
+        r = self.client.get(self.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Cache-Control"], "private, no-store")
+        self.assertEqual(b"".join(r.streaming_content), b"%PDF-1.4 test")
+        stranger = User.objects.create_user(username="kycx", email="kycx@example.test", password="Kyc-pass-2026!")
+        self.client.force_login(stranger)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        plain_staff = User.objects.create_user(username="kycs", email="kycs@example.test", password="Kyc-pass-2026!", is_staff=True)
+        self.client.force_login(plain_staff)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        admin = User.objects.create_superuser(username="kyca", email="kyca@example.test", password="Kyc-pass-2026!")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.assertEqual(AuditLog.objects.filter(action="kyc.document_viewed").count(), 2)
+        page = self.client.get(reverse("admin:vendors_vendordocument_change", args=[self.doc.pk])).content.decode()
+        self.assertIn(self.url, page)
+        self.assertNotIn("/media/kyc/", page)
+        page = self.client.get(reverse("admin:vendors_vendorprofile_change", args=[self.doc.vendor.pk])).content.decode()
+        self.assertIn(self.url, page)
+        self.assertNotIn("/media/kyc/", page)
