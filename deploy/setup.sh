@@ -69,7 +69,6 @@ echo "==> Apache"
 a2enmod proxy proxy_http headers expires xsendfile ssl rewrite >/dev/null
 sed "s|__DOMAIN__|${DOMAIN}|g" deploy/apache/codexa.conf > /etc/apache2/sites-available/codexa.conf
 a2ensite codexa >/dev/null
-a2dissite 000-default >/dev/null 2>&1 || true
 apache2ctl configtest
 systemctl reload apache2
 

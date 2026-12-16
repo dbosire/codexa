@@ -91,7 +91,7 @@ Everything lives in `deploy/`: `setup.sh` (one-time), `update.sh` (each release)
 # On the server (Ubuntu 24.04+ / Debian 13+), with the domain's DNS A record pointing at it:
 sudo git clone <repo-url> /var/www/codexa
 cd /var/www/codexa
-sudo bash deploy/setup.sh your-domain.com you@your-domain.com   # installs MySQL, Redis, Apache, HTTPS
+sudo bash deploy/setup.sh codexa.denfintech.co.ke you@denfintech.co.ke   # installs MySQL, Redis, Apache, HTTPS
 sudo .venv/bin/python manage.py createsuperuser
 
 # Every later release (after pushing from your machine):
