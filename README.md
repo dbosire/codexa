@@ -1,6 +1,6 @@
 # Codexa - Premium code. Ready to ship.
 
-Professional source code and digital assets marketplace (multi-vendor), built with **Django 5/6 + DRF + Celery**.
+Professional source code and digital assets marketplace (multi-vendor), built with **Django 5.2 LTS + DRF + Celery**.
 Independent developers, designers and companies sell licences; customers discover, preview, buy (M-Pesa, cards, PayPal, bank)
 and download securely. Every sale is split 60:40 (vendor:platform); vendors are paid out through the methods the admin enables.
 
